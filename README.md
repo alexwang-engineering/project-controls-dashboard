@@ -19,6 +19,16 @@ The current implementation is a tested local-first slice based on the Version
 1.1 master plan. A new installation starts empty: no demonstration figures are
 presented as project data.
 
+## Try it in your browser
+
+[Open the public demo](https://alexwang-engineering.github.io/project-controls-dashboard/)
+and choose **Load the sample project**. That runs the synthetic Aster Depot
+Automation Upgrade files through the same validate-and-commit workflow as a real
+import, so every page has something to show. The data stays in your browser.
+
+The demo is a separate build (`VITE_PUBLIC_DEMO=true`). The product build is
+unchanged: it has no sample shortcut and starts empty.
+
 ## Demo
 
 A 70-second walkthrough — empty first-run state, earned-value KPIs, milestone

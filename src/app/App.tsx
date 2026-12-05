@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
+import { routerBasename } from "./publicDemo";
 import { AppShell } from "../components/AppShell";
 import { ActiveDatasetProvider } from "./ActiveDatasetContext";
 
@@ -47,7 +48,7 @@ const ReportPage = lazy(() =>
 export function App() {
   return (
     <ActiveDatasetProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={routerBasename}>
         <Suspense
           fallback={
             <div className="route-loading" role="status">

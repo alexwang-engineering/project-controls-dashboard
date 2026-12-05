@@ -29,6 +29,8 @@ import {
   formatPercent,
 } from "../../utils/format";
 import { PerformanceChart } from "./PerformanceChart";
+import { isPublicDemoBuild } from "../../app/publicDemo";
+import { PublicDemoPanel } from "../demo/PublicDemoPanel";
 
 export function OverviewPage() {
   const {
@@ -57,6 +59,7 @@ export function OverviewPage() {
             { title: "Review the position", detail: "Return here after import to see calculated schedule, cost and management exceptions." },
           ]}
         />
+        {isPublicDemoBuild && status !== "loading" ? <PublicDemoPanel /> : null}
         {error ? (
           <div className="import-error" role="alert">
             <strong>Local project data could not be read.</strong>

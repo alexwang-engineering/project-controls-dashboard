@@ -4735,3 +4735,15 @@ tfoot td {
     white-space: nowrap;
   }
 }
+
+/* Public demo build only: the one-click sample project panel on the empty overview. */
+.public-demo__action {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .public-demo__action {
+    white-space: normal;
+  }
+}
