@@ -32,9 +32,9 @@
     "papaparse": "5.5.4",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "react-router": "8.3.0",
+    "react-router": "8.5.3",
     "recharts": "3.10.0",
-    "zod": "4.4.3",
+    "zod": "4.6.7",
     "zustand": "5.0.14"
   },
   "devDependencies": {
@@ -53,7 +53,7 @@
     "jsdom": "29.1.1",
     "oxlint": "1.74.0",
     "typescript": "7.0.2",
-    "vite": "8.1.5",
+    "vite": "8.4.1",
     "vitest": "4.1.10"
   }
 }
