@@ -1,0 +1,47 @@
+name: Demo page
+
+# Builds the public demo flavour (one-click synthetic sample project) and
+# publishes it to GitHub Pages. The product build is not affected.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: demo-page
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Build the public demo
+        run: pnpm build
+        env:
+          VITE_PUBLIC_DEMO: "true"
+          PCD_BASE_PATH: /project-controls-dashboard/
+      # GitHub Pages has no rewrite rules: serving the app shell for unknown
+      # paths lets deep links such as /risks open after a refresh.
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

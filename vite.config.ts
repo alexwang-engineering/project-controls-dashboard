@@ -2,6 +2,8 @@ import react from "@vitejs/plugin-react";
 import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // "/" for the product; the Pages workflow sets "/project-controls-dashboard/" for the public demo.
+  base: process.env.PCD_BASE_PATH ?? "/",
   plugins: [react()],
   server: {
     host: "127.0.0.1",
