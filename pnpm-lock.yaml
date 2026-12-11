@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/fira-sans':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/source-serif-4':
+        specifier: 5.3.2
+        version: 5.3.2
       date-fns:
         specifier: 4.4.0
         version: 4.4.0
@@ -200,6 +206,12 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/fira-sans@5.3.1':
+    resolution: {integrity: sha512-sBUso9lfQLENKKZXRPOesCtp7t/JmiivYGGI0lmK2s4eVneQxD1gkDcu8MoU39ovpJilcfU0VYraKLBMa2MHZA==}
+
+  '@fontsource/source-serif-4@5.3.2':
+    resolution: {integrity: sha512-HA1ODuOAOy/gNDqPIqzFA9R6d0zmqtpHVBnhZzDBfvWVodYSy57CD0V5hHdduZ+67YV6w10tZqJ2ngrUAwuWKQ==}
 
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
@@ -1498,6 +1510,10 @@ snapshots:
   '@csstools/css-tokenizer@4.0.0': {}
 
   '@exodus/bytes@1.15.1': {}
+
+  '@fontsource/fira-sans@5.3.1': {}
+
+  '@fontsource/source-serif-4@5.3.2': {}
 
   '@jridgewell/resolve-uri@3.1.3': {}
 

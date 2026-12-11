@@ -21,9 +21,9 @@ test("keeps imported and expanded control states free of automated WCAG violatio
   await importControlledProject(page);
   await expectNoAutomatedWcagViolations(page, "committed import receipt");
 
-  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await page.getByRole("link", { name: "Weekly position", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Project overview", level: 1 }),
+    page.getByRole("heading", { name: "Weekly position", level: 1 }),
   ).toBeVisible();
   await expectNoAutomatedWcagViolations(page, "active project overview");
 
@@ -36,7 +36,7 @@ test("keeps imported and expanded control states free of automated WCAG violatio
     await expectNoAutomatedWcagViolations(page, `${route[0]} active project`);
   }
 
-  await openPrimaryRoute(page, ["/milestones", "Milestone control"]);
+  await openPrimaryRoute(page, ["/milestones", "Key dates"]);
   await page.getByRole("button", { name: "Add 1 imported milestones" }).click();
   await page
     .getByRole("button", {
@@ -81,10 +81,10 @@ test("supports skip navigation, visible keyboard focus and 400 percent equivalen
     ).toBeVisible();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Overview", exact: true }))
+    await expect(page.getByRole("link", { name: "Weekly position", exact: true }))
       .toBeFocused();
-    await page.keyboard.press("Tab");
-    const importLink = page.getByRole("link", { name: "Import & quality" });
+    for (let step = 0; step < 6; step += 1) await page.keyboard.press("Tab");
+    const importLink = page.getByRole("link", { name: "Import data" });
     await expect(importLink).toBeFocused();
     const focusIndicator = await importLink.evaluate((element) => {
       const style = getComputedStyle(element);

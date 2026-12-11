@@ -64,7 +64,7 @@ test("publishes and renders the full ASTER weekly report to A4", async ({
 
   await page.emulateMedia({ media: "print" });
   await expect(
-    page.getByRole("region", { name: "Publication scope boundary" }),
+    page.getByText("The weekly report always covers the whole project."),
   ).toBeHidden();
   const reportHeaderPrintStyle = await page.locator(".report-document__header")
     .evaluate((element) => {

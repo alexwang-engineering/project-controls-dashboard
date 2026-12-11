@@ -2,6 +2,7 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { Network, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useProjectStore } from "../../app/store";
+import { KeyDateSlipChart } from "../../components/ControlCharts";
 import { useProjectPerformance } from "../../app/useProjectPerformance";
 import { PageHeader } from "../../components/PageHeader";
 import { PageGuide } from "../../components/PageGuide";
@@ -182,8 +183,8 @@ export function MilestonesPage() {
     <div className="page-stack">
       <PageHeader
         eyebrow="Schedule commitments"
-        title="Milestone control"
-        description="Control imported and manually entered commitments with calculated status, predecessor evidence and structured recovery ownership."
+        title="Key dates"
+        description="Each key date against its baseline. Plans are baselined once approved and progress is monitored against them (GovS 002 7.2.5); late dates carry a cause, a recovery action and an owner."
         actions={
           <div className="page-header-actions">
             {scheduleMilestones.length > 0 ? (
@@ -211,7 +212,7 @@ export function MilestonesPage() {
       />
 
       <PageGuide
-        pageName="Milestone control"
+        pageName="Key dates"
         purpose="Use this page after each accepted schedule update to identify movement, test predecessor evidence and assign complete recovery controls."
         steps={[
           { title: "Bring in schedule milestones", detail: "Use Add imported milestones once. Each record keeps an explicit link to the accepted source activity." },
@@ -219,6 +220,8 @@ export function MilestonesPage() {
           { title: "Close adverse controls", detail: "For every late, overdue or data-issue record, enter cause, recovery action, owner, due date and the management decision required." },
         ]}
       />
+
+      {snapshot ? <KeyDateSlipChart milestones={scopedMilestones} dataDate={snapshot.project.reportingDate} /> : null}
 
       {editorOpen ? (
         <RegisterEditor

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useProjectStore } from "../../app/store";
 import { PageGuide } from "../../components/PageGuide";
 import { PageHeader } from "../../components/PageHeader";
+import { EarlyWarningRegister } from "./EarlyWarningRegister";
 import { StatusPill } from "../../components/StatusPill";
 import {
   createRiskInputSchema,
@@ -231,8 +232,8 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
     <div className="page-stack">
       <PageHeader
         eyebrow="Uncertainty control"
-        title="Risk exposure"
-        description="Compare inherent and residual exposure, test controls and route exceptions to a named decision."
+        title="Risks and early warnings"
+        description="The NEC4 early warning register first, then the risk register: each risk with an owner, a response and its residual exposure against appetite (GovS 002 7.6)."
         actions={
           <button
             className="button button--primary"
@@ -248,7 +249,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
         }
       />
       <PageGuide
-        pageName="Risk exposure"
+        pageName="Risks and early warnings"
         purpose="Use the global work-package scope to focus exposure, then turn uncertain events into owned controls, timed treatments and explicit tolerance decisions."
         steps={[
           {
@@ -265,6 +266,8 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
           },
         ]}
       />
+
+      <EarlyWarningRegister />
 
       <section className="panel risk-appetite" aria-labelledby="risk-appetite-title">
         <div className="panel__header">

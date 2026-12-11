@@ -25,6 +25,8 @@
     "check:release": "pnpm audit:security && pnpm check && pnpm test:native && pnpm test:e2e"
   },
   "dependencies": {
+    "@fontsource/fira-sans": "5.3.1",
+    "@fontsource/source-serif-4": "5.3.2",
     "date-fns": "4.4.0",
     "decimal.js": "10.6.0",
     "dexie": "4.4.4",

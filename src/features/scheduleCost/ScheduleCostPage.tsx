@@ -1,8 +1,8 @@
-import { BarChart3, CalendarDays, Database, SearchCheck } from "lucide-react";
+import { ProgressCurve } from "../../components/ProgressCurve";
+import { BarChart3, SearchCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useProjectStore } from "../../app/store";
 import { useProjectPerformance } from "../../app/useProjectPerformance";
-import { MetricCard } from "../../components/MetricCard";
 import { PageGuide } from "../../components/PageGuide";
 import { PageHeader } from "../../components/PageHeader";
 import { ProjectSetupRequired } from "../../components/ProjectSetupRequired";
@@ -19,6 +19,7 @@ import { createVarianceAnalysisContext } from "../../domain/varianceAnalysis";
 import {
   activityPerformanceAtPeriod,
   periodicPerformanceForScope,
+  cumulativePerformanceForScope,
   resolveWorkPackageScope,
   type ProjectPerformanceSnapshot,
 } from "../../domain/viewModels/projectPerformance";
@@ -27,7 +28,6 @@ import {
   formatCurrency,
   formatDate,
   formatIndex,
-  formatPercent,
 } from "../../utils/format";
 import { EacScenarioPanel } from "./EacScenarioPanel";
 import { VarianceAnalysisPanel } from "./VarianceAnalysisPanel";
@@ -40,11 +40,11 @@ export function ScheduleCostPage() {
       <div className="page-stack">
         <PageHeader
           eyebrow="M2–M3 performance"
-          title="Schedule and cost"
+          title="Performance"
           description="Calculated schedule and cost performance will appear after your project data is imported."
         />
         <PageGuide
-          pageName="Schedule and cost"
+          pageName="Performance"
           state="Setup required"
           purpose="Import a matching schedule and periodic-performance pair before calculating variances or forecasts."
           steps={[
@@ -165,121 +165,52 @@ function ScheduleCostWorkspace({
 
   return (
     <div className="page-stack">
-      <PageHeader
-        eyebrow="M2–M3 performance"
-        title="Schedule and cost"
-        description="Trace planned value, earned value and actual cost from the selected control period to its accountable activity."
-        actions={
-          <div className="snapshot-chip">
-            <CalendarDays size={17} aria-hidden="true" />
-            <span>
-              <small>Selected period</small>
-              {formatDate(selectedPeriod)}
-            </span>
-          </div>
-        }
-      />
-
-      <PageGuide
-        pageName="Schedule and cost"
-        purpose="Use this page after spotting an adverse headline: retain the global scope, compare schedule and cost efficiency, then trace the variance to an activity and owner."
-        steps={[
-          {
-            title: "Set scope and period",
-            detail: "Use the global bar above for the whole project or one work package, then select the control period to investigate.",
-          },
-          {
-            title: "Compare the indices",
-            detail: "SPI below 1.00 is behind plan; CPI below 1.00 means the work is costing more than its earned value.",
-          },
-          {
-            title: "Trace and assign",
-            detail: "Select a stated EAC assumption, trace the source evidence, then save and sign a complete cause-impact-action record.",
-          },
-        ]}
-      />
-
-      <section
-        className="source-banner source-banner--active"
-        aria-label="Performance data source"
-      >
-        <Database size={19} aria-hidden="true" />
+      <header className="page__head perf__head">
         <div>
-          <strong>
-            Calculated from the active project import
-          </strong>
-          <span>
-            {snapshot.importId} · {snapshot.activities.length} activities · {snapshot.periods.length} reporting period{snapshot.periods.length === 1 ? "" : "s"}
-          </span>
+          <h1>Performance</h1>
+          <p className="page__lede">
+            Earned value for {selectedPackage ? `${selectedPackage.id} ${selectedPackage.name}` : "the whole project"}: what was planned, what was earned and what it cost.
+          </p>
         </div>
-      </section>
+        <label className="field field--inline" htmlFor="performance-period">
+          Reporting period
+          <select id="performance-period" value={selectedPeriod} onChange={(event) => setSelectedPeriod(event.target.value)}>
+            {scopedPeriods.map((period) => (
+              <option key={period.period} value={period.period}>
+                {period.label}, {formatDate(period.period)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </header>
 
-      <section className="filter-bar" aria-label="Schedule and cost filters">
-        <label htmlFor="performance-period">Reporting period</label>
-        <select
-          id="performance-period"
-          value={selectedPeriod}
-          onChange={(event) => setSelectedPeriod(event.target.value)}
-        >
-          {scopedPeriods.map((period) => (
-            <option key={period.period} value={period.period}>
-              {period.label} — {formatDate(period.period)}
-            </option>
-          ))}
-        </select>
-        <p>
-          {selectedPackage
-            ? `${selectedPackage.owner} owns ${selectedPackage.id}; the global scope is retained across management views.`
-            : "Project totals include every accepted work package."}
-        </p>
-      </section>
+      <p className="perf__lead">
+        To {formatDate(selectedPeriod)} the work earned <b>{formatCompactCurrency(metrics.ev)}</b> against{" "}
+        <b>{formatCompactCurrency(metrics.pv)}</b> planned and cost <b>{formatCompactCurrency(metrics.ac)}</b>.{" "}
+        {metrics.sv < 0 ? <span className="is-out">{formatCompactCurrency(-metrics.sv)} of work behind plan</span> : <span>{formatCompactCurrency(metrics.sv)} of work ahead of plan</span>}
+        {" and "}
+        {metrics.cv < 0 ? <span className="is-out">{formatCompactCurrency(-metrics.cv)} over cost</span> : <span>{formatCompactCurrency(metrics.cv)} under cost</span>}.
+        {" "}At the chosen forecast method it finishes at <b>{formatCompactCurrency(metrics.managementEac)}</b> against a {formatCompactCurrency(bac)} budget.
+      </p>
 
-      <section className="metric-grid" aria-label="Selected scope performance indicators">
-        <MetricCard
-          label="Planned value"
-          value={formatCompactCurrency(metrics.pv)}
-          status="neutral"
-          statusLabel="To period"
-          detail={`BAC ${formatCompactCurrency(metrics.bac)}`}
-        />
-        <MetricCard
-          label="Earned value"
-          value={formatCompactCurrency(metrics.ev)}
-          status={efficiencyStatus(metrics.spi)}
-          statusLabel={metrics.sv < 0 ? "Behind plan" : "On plan"}
-          delta={formatCompactCurrency(metrics.sv)}
-          detail={`${formatPercent(metrics.earnedCompletion)} earned complete`}
-        />
-        <MetricCard
-          label="Actual cost"
-          value={formatCompactCurrency(metrics.ac)}
-          status={efficiencyStatus(metrics.cpi)}
-          statusLabel={metrics.cv < 0 ? "Over cost" : "Controlled"}
-          delta={formatCompactCurrency(metrics.cv)}
-          detail={`${formatPercent(metrics.budgetSpent)} of BAC spent`}
-        />
-        <MetricCard
-          label="Schedule performance index"
-          value={formatIndex(metrics.spi)}
-          status={efficiencyStatus(metrics.spi)}
-          statusLabel={metrics.sv < 0 ? "Adverse" : "Controlled"}
-          detail="EV ÷ PV; below 1.00 is behind plan"
-        />
-        <MetricCard
-          label="Cost performance index"
-          value={formatIndex(metrics.cpi)}
-          status={efficiencyStatus(metrics.cpi)}
-          statusLabel={metrics.cv < 0 ? "Adverse" : "Controlled"}
-          detail="EV ÷ AC; below 1.00 is inefficient"
-        />
-        <MetricCard
-          label="Estimate at completion"
-          value={formatCompactCurrency(metrics.managementEac)}
-          status={metrics.vac < 0 ? "attention" : "positive"}
-          statusLabel={metrics.vac < 0 ? "Above budget" : "Within budget"}
-          delta={formatCompactCurrency(metrics.vac)}
-          detail={`TCPI ${formatIndex(metrics.tcpiBac)} to recover BAC`}
-        />
+      <section className="perf__grid" aria-label="Selected scope performance indicators">
+        <div className="perf__curve">
+          <ProgressCurve
+            trend={cumulativeRows.map((row) => ({ period: row.period, label: row.label, pv: row.cumulativePv, ev: row.cumulativeEv, ac: row.cumulativeAc }))}
+            dataDate={selectedPeriod}
+            bac={bac}
+            eac={metrics.managementEac}
+            width={640}
+            height={320}
+          />
+          <dl className="perf__kpis">
+            <div><dt>Schedule performance (SPI)</dt><dd className={metrics.spi !== null && metrics.spi < 1 ? "is-out" : ""}>{formatIndex(metrics.spi)}</dd><dd className="perf__note">earned ÷ planned</dd></div>
+            <div><dt>Cost performance (CPI)</dt><dd className={metrics.cpi !== null && metrics.cpi < 1 ? "is-out" : ""}>{formatIndex(metrics.cpi)}</dd><dd className="perf__note">earned ÷ spent</dd></div>
+            <div><dt>Needed from here (TCPI)</dt><dd>{formatIndex(metrics.tcpiBac)}</dd><dd className="perf__note">to finish on budget</dd></div>
+            <div><dt>Variance at completion</dt><dd className={metrics.vac < 0 ? "is-out" : ""}>{formatCompactCurrency(metrics.vac)}</dd><dd className="perf__note">budget − forecast</dd></div>
+          </dl>
+        </div>
+        <WorkPackageMultiples snapshot={snapshot} period={selectedPeriod} selected={workPackageId} />
       </section>
 
       <EacScenarioPanel
@@ -373,6 +304,43 @@ function ScheduleCostWorkspace({
       </section>
 
       <VarianceAnalysisPanel context={varianceContext} />
+    </div>
+  );
+}
+
+/** Small multiples: every work package on the same scale, earned against planned and spent. */
+function WorkPackageMultiples({ snapshot, period, selected }: { snapshot: ProjectPerformanceSnapshot; period: string; selected: string }) {
+  const rows = snapshot.workPackages.map((wp) => {
+    const point = cumulativePerformanceForScope(snapshot, wp.id).filter((p) => p.period <= period).at(-1);
+    const pv = point?.pv ?? 0, ev = point?.ev ?? 0, ac = point?.ac ?? 0;
+    return { wp, pv, ev, ac, spi: pv ? ev / pv : null, cpi: ac ? ev / ac : null };
+  });
+  const scale = Math.max(...snapshot.workPackages.map((wp) => wp.bac), 1);
+  const W = 150;
+  return (
+    <div className="wp-multiples">
+      <h2 className="label">Work packages, to this period</h2>
+      <table className="table">
+        <thead><tr><th>Package</th><th>Earned against planned</th><th>SPI</th><th>CPI</th></tr></thead>
+        <tbody>
+          {rows.map(({ wp, pv, ev, ac, spi, cpi }) => (
+            <tr key={wp.id} className={selected === wp.id ? "is-selected" : ""}>
+              <td>{wp.name}<small className="muted block">{wp.id}, budget {formatCompactCurrency(wp.bac)}</small></td>
+              <td>
+                <svg width={W} height={18} role="img" aria-label={`Earned ${formatCompactCurrency(ev)} of ${formatCompactCurrency(pv)} planned; spent ${formatCompactCurrency(ac)}`}>
+                  <rect x={0} y={7} width={(wp.bac / scale) * W} height={4} fill="#eceef2" />
+                  <rect x={0} y={6} width={(ev / scale) * W} height={6} fill="#8a5a0c" />
+                  <line x1={(pv / scale) * W} x2={(pv / scale) * W} y1={2} y2={16} stroke="#7d8597" strokeWidth={2} />
+                  <line x1={(ac / scale) * W} x2={(ac / scale) * W} y1={13} y2={18} stroke="#22365f" strokeWidth={2} />
+                </svg>
+              </td>
+              <td className={spi !== null && spi < 1 ? "is-out" : ""}>{spi === null ? "–" : spi.toFixed(2)}</td>
+              <td className={cpi !== null && cpi < 1 ? "is-out" : ""}>{cpi === null ? "–" : cpi.toFixed(2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="small muted">Bar: earned (gold), planned (grey tick), spent (navy tick), on one scale for all packages.</p>
     </div>
   );
 }

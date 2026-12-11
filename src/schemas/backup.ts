@@ -10,6 +10,8 @@ import {
   riskAppetiteRevisionSchema,
 } from "../domain/riskAppetite";
 import { managementRegisterSnapshotSchema } from "./managementRegisters";
+import { positionAssessmentRecordSchema } from "../domain/positionAssessment";
+import { earlyWarningRegisterRecordSchema } from "../domain/earlyWarnings";
 
 export const BACKUP_FORMAT = "project-controls-dashboard" as const;
 export const BACKUP_FORMAT_VERSION = 2 as const;
@@ -260,6 +262,9 @@ export const backupEnvelopeSchema = z
           .strict()
           .nullable(),
         riskAppetiteHistory: z.array(riskAppetiteRevisionSchema).max(1_000),
+        // Added with database v7. Optional so backups made before it still restore.
+        positionAssessments: z.array(positionAssessmentRecordSchema).max(5_000).default([]),
+        earlyWarningRegisters: z.array(earlyWarningRegisterRecordSchema).max(5_000).default([]),
       })
       .strict(),
   })

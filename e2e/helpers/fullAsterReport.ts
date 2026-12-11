@@ -109,7 +109,7 @@ const varianceNarrative = {
 
 export async function signFullAsterVarianceAnalyses(page: Page) {
   await page.goto("/schedule-cost");
-  const scopeControl = page.getByLabel("Global work package scope");
+  const scopeControl = page.getByLabel("Work package scope");
   const panel = page.locator("section.variance-analysis");
 
   for (const scope of ["all", "WP200", "WP300", "WP400", "WP500"] as const) {

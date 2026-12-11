@@ -2,11 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 export const primaryRoutes = [
-  ["/", "Project overview"],
+  ["/", "Weekly position"],
   ["/import", "Import and data quality"],
-  ["/schedule-cost", "Schedule and cost"],
-  ["/milestones", "Milestone control"],
-  ["/risks", "Risk exposure"],
+  ["/schedule-cost", "Performance"],
+  ["/milestones", "Key dates"],
+  ["/risks", "Risks and early warnings"],
   ["/changes", "Change control"],
   ["/report", "Weekly management report"],
   ["/settings", "Settings and data"],
