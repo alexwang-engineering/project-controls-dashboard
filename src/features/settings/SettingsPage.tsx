@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useActiveDataset } from "../../app/ActiveDatasetContext";
 import { resetProjectManagementControlsRuntime } from "../../app/store";
+import { resetPositionRuntime } from "../../app/positionStore";
 import { PageGuide } from "../../components/PageGuide";
 import { PageHeader } from "../../components/PageHeader";
 import {
@@ -218,6 +219,7 @@ export function SettingsPage({
     return run("reset", async () => {
       await dependencies.reset();
       resetProjectManagementControlsRuntime();
+      resetPositionRuntime();
       await refresh();
       await load();
       setResetConfirmed(false);

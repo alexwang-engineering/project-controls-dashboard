@@ -27,3 +27,6 @@ export const formatIndex = (value: number | null) =>
   value === null ? "N/A" : value.toFixed(3);
 export const formatDate = (value: string) =>
   format(parseISO(value), "d MMM yyyy");
+
+/** Short date for tables: "19 Apr 26". */
+export const formatShortDate = (value: string) => format(parseISO(value), "d MMM yy");

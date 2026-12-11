@@ -1,4 +1,6 @@
 import Dexie, { type DexieOptions, type Table } from "dexie";
+import type { PositionAssessmentRecord } from "../domain/positionAssessment";
+import type { EarlyWarningRegisterRecord } from "../domain/earlyWarnings";
 import type {
   NormalisedActivity,
   PerformanceRecord,
@@ -17,7 +19,7 @@ import type {
   ManagementRegisterSnapshot,
 } from "./managementRegisterRepository";
 
-export const DATABASE_SCHEMA_VERSION = "6" as const;
+export const DATABASE_SCHEMA_VERSION = "7" as const;
 
 export interface MetaRecord {
   key:
@@ -79,6 +81,8 @@ export class ProjectControlsDb extends Dexie {
     [string, number]
   >;
   riskAppetiteRevisions!: Table<RiskAppetiteRevision, [string, number]>;
+  positionAssessments!: Table<PositionAssessmentRecord, [string, number]>;
+  earlyWarningRegisters!: Table<EarlyWarningRegisterRecord, [string, number]>;
 
   constructor(name = "project-controls-dashboard", options?: DexieOptions) {
     super(name, options);
@@ -259,6 +263,17 @@ export class ProjectControlsDb extends Dexie {
           "[projectId+revision], projectId, recordedAt",
         riskAppetiteRevisions:
           "[projectId+revision], projectId, recordedAt, effectiveFrom",
+      })
+      .upgrade((transaction) =>
+        transaction.table("meta").put({
+          key: "schemaVersion",
+          value: DATABASE_SCHEMA_VERSION,
+        }),
+      );
+    this.version(7)
+      .stores({
+        positionAssessments: "[projectId+revision], projectId, assessedOn",
+        earlyWarningRegisters: "[projectId+revision], projectId, issuedAt",
       })
       .upgrade((transaction) =>
         transaction.table("meta").put({

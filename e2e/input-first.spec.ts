@@ -6,27 +6,23 @@ test("opens without demonstration data and directs the user to controlled input"
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "Project overview", level: 1 }),
+    page.getByRole("heading", { name: "Weekly position", level: 1 }),
   ).toBeVisible();
   await expect(page.getByText("No project loaded", { exact: true })).toBeVisible();
-  await expect(page.getByText("Project setup required", { exact: true })).toBeVisible();
-  await expect(page.getByRole("progressbar", { name: "Product build progress" }))
-    .toHaveAttribute("value", "100");
+  await expect(page.getByText("No project imported yet", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "How to use Project overview" }),
-  ).toContainText("Import project data");
+    page.getByRole("heading", { name: "Import project data to continue", level: 2 }),
+  ).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Headline performance indicators" }),
+    page.getByRole("table", { name: "Headline performance indicators" }),
   ).toHaveCount(0);
 });
 
 test("provides a three-step guide on every primary page", async ({ page }) => {
   const routes = [
-    ["/", "Project overview"],
     ["/import", "Import and data quality"],
-    ["/schedule-cost", "Schedule and cost"],
-    ["/milestones", "Milestone control"],
-    ["/risks", "Risk exposure"],
+    ["/milestones", "Key dates"],
+    ["/risks", "Risks and early warnings"],
     ["/changes", "Change control"],
     ["/report", "Weekly management report"],
     ["/settings", "Settings and data"],
@@ -37,6 +33,7 @@ test("provides a three-step guide on every primary page", async ({ page }) => {
     await expect(
       page.getByRole("heading", { name: title, level: 1 }),
     ).toBeVisible();
+    await page.getByRole("region", { name: `How to use ${title}` }).locator("summary").click();
     await expect(
       page
         .getByRole("region", { name: `How to use ${title}` })

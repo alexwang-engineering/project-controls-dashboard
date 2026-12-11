@@ -278,6 +278,8 @@ describe("versioned backup and validated restore", () => {
     expect(parsed.applicationRecords).toEqual({
       managementRegister: null,
       riskAppetiteHistory: [],
+      positionAssessments: [],
+      earlyWarningRegisters: [],
     });
   });
 
@@ -389,7 +391,7 @@ describe("versioned backup and validated restore", () => {
     await backups.resetAllLocalData();
     const status = await backups.getLifecycleStatus();
     expect(status).toMatchObject({
-      schemaVersion: "6",
+      schemaVersion: "7",
       manifestCount: 0,
       activityCount: 0,
       performanceCount: 0,

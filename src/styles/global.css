@@ -1,33 +1,34 @@
 :root {
   color-scheme: light;
-  font-family:
-    Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Fira Sans", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --ink: #142b3a;
-  --muted: #526977;
-  --navy-950: #092334;
-  --navy-900: #102f43;
-  --navy-800: #173f56;
-  --teal-700: #0a7376;
-  --teal-600: #0f8b8d;
-  --teal-100: #d8f0ef;
+  /* Redesign Dec 2026: white report pages, navy evidence, one amber for judgement. */
+  --ink: #1c2230;
+  --muted: #5b6478;
+  --navy-950: #111a2e;
+  --navy-900: #17233d;
+  --navy-800: #22365f;
+  --teal-700: #22365f;
+  --teal-600: #2f4a7d;
+  --teal-100: #e8edf6;
   --surface: #ffffff;
-  --surface-subtle: #f6f9fa;
-  --canvas: #edf3f5;
-  --border: #d7e2e7;
-  --border-strong: #b9cbd3;
-  --positive: #18633c;
-  --positive-bg: #e1f2e8;
-  --attention: #81500a;
-  --attention-bg: #fff0cc;
-  --adverse: #a93628;
-  --adverse-bg: #fde6e1;
-  --neutral: #526976;
-  --neutral-bg: #e8eef1;
-  --focus: #0067c5;
-  --shadow: 0 12px 30px rgb(22 54 69 / 8%);
-  --radius: 16px;
+  --surface-subtle: #f6f7f9;
+  --canvas: #f6f7f9;
+  --border: #e3e6ec;
+  --border-strong: #c9ced8;
+  --positive: #1f6b46;
+  --positive-bg: #e4f1ea;
+  --attention: #7a4e08;
+  --attention-bg: #fbf0d9;
+  --adverse: #a8321f;
+  --adverse-bg: #fbe7e2;
+  --neutral: #5b6478;
+  --neutral-bg: #eef0f4;
+  --focus: #2f6bd6;
+  --shadow: none;
+  --radius: 8px;
+  --serif: "Source Serif 4", Georgia, serif;
 }
 
 * {

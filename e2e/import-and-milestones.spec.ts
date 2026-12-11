@@ -6,27 +6,24 @@ test("commits a validated CSV pair and calculates the active management position
 }) => {
   await importControlledProject(page);
 
-  await page.getByRole("link", { name: "Overview", exact: true }).click();
-  await expect(page.getByText("Active import", { exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Dashboard data source" }),
-  ).toContainText("1 schedule rows and 1 performance rows");
+  await page.getByRole("link", { name: "Weekly position", exact: true }).click();
+  await expect(page.getByText(/^Data date /)).toBeVisible();
 
-  const indicators = page.getByRole("region", {
+  const indicators = page.getByRole("table", {
     name: "Headline performance indicators",
   });
-  await expect(indicators).toContainText("0.833");
-  await expect(indicators).toContainText("0.909");
+  await expect(indicators).toContainText("0.83");
+  await expect(indicators).toContainText("0.91");
 });
 
 test("turns an imported schedule milestone into a controlled exception record", async ({
   page,
 }) => {
   await importControlledProject(page);
-  await page.getByRole("link", { name: "Milestones", exact: true }).click();
+  await page.getByRole("link", { name: "Key dates", exact: true }).click();
 
   await expect(
-    page.getByRole("heading", { name: "Milestone control", level: 1 }),
+    page.getByRole("heading", { name: "Key dates", level: 1 }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Add 1 imported milestones" })

@@ -1,69 +1,48 @@
-import { AlertTriangle, ArrowRight, CalendarDays, Database } from "lucide-react";
-import { differenceInCalendarDays, parseISO } from "date-fns";
+import { useState } from "react";
 import { Link } from "react-router";
 import { useProjectStore } from "../../app/store";
+import { usePositionStore } from "../../app/positionStore";
 import { useProjectPerformance } from "../../app/useProjectPerformance";
-import { MetricCard } from "../../components/MetricCard";
-import { PageGuide } from "../../components/PageGuide";
-import { PageHeader } from "../../components/PageHeader";
+import { isPublicDemoBuild } from "../../app/publicDemo";
 import { ProjectSetupRequired } from "../../components/ProjectSetupRequired";
-import { StatusPill } from "../../components/StatusPill";
+import { ProgressCurve } from "../../components/ProgressCurve";
 import {
-  calculateEarnedValue,
-  efficiencyStatus,
-} from "../../domain/calculations/earnedValue";
-import { riskExposure } from "../../domain/risks";
-import {
-  isAdverseMilestoneStatus,
-  milestoneStatusAt,
-} from "../../domain/milestones";
+  deliveryConfidenceLabel,
+  deliveryConfidenceMeaning,
+  deliveryConfidenceRatings,
+  type DeliveryConfidence,
+} from "../../domain/positionAssessment";
+import { describeEffects } from "../../domain/earlyWarnings";
 import {
   cumulativePerformanceForScope,
   resolveWorkPackageScope,
 } from "../../domain/viewModels/projectPerformance";
-import {
-  formatCompactCurrency,
-  formatCurrency,
-  formatDate,
-  formatIndex,
-  formatPercent,
-} from "../../utils/format";
-import { PerformanceChart } from "./PerformanceChart";
-import { isPublicDemoBuild } from "../../app/publicDemo";
+import { buildWeeklyPosition } from "../../domain/viewModels/weeklyPosition";
+import { formatCompactCurrency, formatDate, formatShortDate } from "../../utils/format";
 import { PublicDemoPanel } from "../demo/PublicDemoPanel";
+import { AssessmentForm } from "./AssessmentForm";
+
+const idx = (v: number | null | undefined) => (v === null || v === undefined ? "–" : v.toFixed(2));
 
 export function OverviewPage() {
-  const {
-    selectedWorkPackage,
-    milestones,
-    risks,
-    changes,
-  } = useProjectStore();
+  const { selectedWorkPackage, milestones, changes } = useProjectStore();
+  const { assessment, warnings } = usePositionStore();
   const { snapshot, status, error } = useProjectPerformance();
+  const [editing, setEditing] = useState(false);
 
   if (snapshot === undefined) {
     return (
-      <div className="page-stack">
-        <PageHeader
-          eyebrow="Management control room"
-          title="Project overview"
-          description="Your validated schedule, cost and management-register position will appear here."
-        />
-        <PageGuide
-          pageName="Project overview"
-          state="Setup required"
-          purpose="Create the project position by importing schedule and performance data, then enter the management registers."
-          steps={[
-            { title: "Import project data", detail: "Choose your schedule CSV and periodic-performance CSV, then validate and commit them." },
-            { title: "Enter the registers", detail: "Add milestones, risks and change requests from their pages." },
-            { title: "Review the position", detail: "Return here after import to see calculated schedule, cost and management exceptions." },
-          ]}
-        />
+      <div className="page">
+        <header className="page__head">
+          <h1>Weekly position</h1>
+          <p className="page__lede">
+            The position for the sponsor: how confident we are of delivery, the evidence behind it, and what needs deciding.
+          </p>
+        </header>
         {isPublicDemoBuild && status !== "loading" ? <PublicDemoPanel /> : null}
         {error ? (
-          <div className="import-error" role="alert">
-            <strong>Local project data could not be read.</strong>
-            <span>{error}</span>
+          <div className="notice notice--error" role="alert">
+            <strong>Local project data could not be read.</strong> {error}
           </div>
         ) : null}
         {status === "loading" ? (
@@ -75,389 +54,179 @@ export function OverviewPage() {
     );
   }
 
-  const effectiveWorkPackage = resolveWorkPackageScope(
-    snapshot,
-    selectedWorkPackage,
-  );
-  const selectedPackage = snapshot.workPackages.find(
-    (workPackage) => workPackage.id === effectiveWorkPackage,
-  );
-  const scopeLabel = selectedPackage
-    ? `${selectedPackage.id} — ${selectedPackage.name}`
-    : "Full project";
-  const scopeTrend = cumulativePerformanceForScope(
-    snapshot,
-    effectiveWorkPackage,
-  );
-  const scopedWorkPackages = selectedPackage
-    ? [selectedPackage]
-    : [...snapshot.workPackages];
-  const scopedMilestones = milestones.filter(
-    (milestone) =>
-      effectiveWorkPackage === "all" ||
-      milestone.wbsId === effectiveWorkPackage,
-  );
-  const scopedRisks = risks.filter(
-    (risk) =>
-      effectiveWorkPackage === "all" || risk.wbsId === effectiveWorkPackage,
-  );
-  const scopedChanges = changes.filter(
-    (change) =>
-      effectiveWorkPackage === "all" || change.wbsId === effectiveWorkPackage,
-  );
-  const activeRisks = scopedRisks.filter((risk) => risk.status !== "closed");
-  const criticalRiskCount = activeRisks.filter(
-    (risk) => riskExposure(risk, "residual").rating === "critical",
-  ).length;
-  const lateMilestones = scopedMilestones
-    .map((milestone) => ({
-      ...milestone,
-      status: milestoneStatusAt(milestone, snapshot.project.reportingDate),
-    }))
-    .filter((milestone) => isAdverseMilestoneStatus(milestone.status));
-  const pendingChanges = scopedChanges.filter(
-    (change) => change.status === "submitted",
-  );
-  const currentPoint =
-    [...scopeTrend]
-      .reverse()
-      .find((candidate) => candidate.period <= snapshot.project.reportingDate) ??
-    scopeTrend.at(-1);
-  if (currentPoint === undefined) {
-    throw new Error("The selected dataset has no performance periods.");
-  }
-  const projectMetrics = calculateEarnedValue({
-    bac: selectedPackage?.bac ?? snapshot.project.originalBac,
-    pv: currentPoint.pv,
-    ev: currentPoint.ev,
-    ac: currentPoint.ac,
-  });
-  const selectedActivities = selectedPackage
-    ? snapshot.activities.filter(
-        (activity) => activity.wbsId === selectedPackage.id,
-      )
-    : [...snapshot.activities];
-  const baselineFinish =
-    [...selectedActivities]
-      .sort((left, right) => right.baselineFinish.localeCompare(left.baselineFinish))
-      .at(0)?.baselineFinish ?? snapshot.project.baselineFinish;
-  const forecastFinish =
-    selectedPackage?.forecastFinish ?? snapshot.project.forecastFinish;
-  const finishVarianceDays = differenceInCalendarDays(
-    parseISO(forecastFinish),
-    parseISO(baselineFinish),
-  );
-  const sourceDescription = `${snapshot.importId} is active: ${snapshot.activities.length} schedule rows and ${snapshot.performance.length} performance rows feed these figures.`;
-  const recoveryNeeded =
-    (projectMetrics.spi !== null && projectMetrics.spi < 0.98) ||
-    (projectMetrics.cpi !== null && projectMetrics.cpi < 0.98) ||
-    finishVarianceDays > 0;
+  const scope = resolveWorkPackageScope(snapshot, selectedWorkPackage);
+  const scoped = snapshot.workPackages.find((wp) => wp.id === scope);
+  const tolerances = assessment?.tolerances;
+  const position = buildWeeklyPosition(snapshot, scope, { milestones, changes }, warnings, tolerances);
+  const { current: k, previous: p } = position;
+  const trend = cumulativePerformanceForScope(snapshot, scope);
+  const rating: DeliveryConfidence | undefined = assessment?.rating;
+  const lateDates = position.keyDates.filter((d) => !d.actual && d.weeks > 0);
+  const tolText = (lo: number, hi: number) => `${lo.toFixed(2)} to ${hi.toFixed(2)}`;
 
   return (
-    <div className="page-stack">
-      <PageHeader
-        eyebrow="Management control room"
-        title="Project overview"
-        description="A decision-first view of the latest validated schedule, cost and delivery position."
-        actions={
-          <div className="snapshot-chip">
-            <CalendarDays size={17} aria-hidden="true" />
-            <span>
-              <small>Data date</small>
-              {formatDate(snapshot.project.reportingDate)}
-            </span>
-          </div>
-        }
-      />
-
-      <section
-        className="source-banner source-banner--active"
-        aria-label="Dashboard data source"
-      >
-        <Database size={19} aria-hidden="true" />
-        <div>
-          <strong>
-            {status === "loading" ? "Checking local data…" : "Validated active generation"}
-          </strong>
-          <span>{error ? `Local read failed: ${error}` : sourceDescription}</span>
+    <div className="position">
+      <section className="position__report" aria-labelledby="position-title">
+        <div className="position__top">
+          <h1 id="position-title">Weekly position</h1>
+          <span>
+            {scoped ? `${scoped.id} ${scoped.name}` : snapshot.project.name}, to {formatDate(position.periodEnd)}
+          </span>
         </div>
-      </section>
 
-      <PageGuide
-        pageName="Project overview"
-        purpose="Start here each week: use the global scope, read the exceptions first, then trace the numbers that need action."
-        steps={[
-          {
-            title: "Set the scope",
-            detail: "Use the global bar above to choose the full project or one work package; the same scope follows you through each management view.",
-          },
-          {
-            title: "Read the position",
-            detail: "Start with adverse cards; SPI or CPI below 1.00 means behind plan or over cost.",
-          },
-          {
-            title: "Follow the exception",
-            detail: "Open the milestone, risk or change register and confirm an owner, action and due date.",
-          },
-        ]}
-      />
-
-      <section className="decision-banner" aria-labelledby="decision-title">
-        <div className="decision-banner__icon" aria-hidden="true">
-          <AlertTriangle size={22} />
-        </div>
-        <div>
-          <p className="eyebrow">Management attention</p>
-          <h2 id="decision-title">
-            {recoveryNeeded
-              ? "Recovery action is needed to protect the current forecast."
-              : `The current ${selectedPackage ? "work-package" : "project"} position is within the control thresholds.`}
-          </h2>
-          <p>
-            {scopeLabel} is {formatPercent(projectMetrics.earnedCompletion)} earned
-            complete against {formatPercent(projectMetrics.plannedCompletion)} planned.
-            The forecast finish is {Math.abs(finishVarianceDays)} calendar days {finishVarianceDays > 0 ? "late" : finishVarianceDays < 0 ? "early" : "on baseline"}. Trace the adverse variance to its work package and activity before agreeing recovery action.
-          </p>
-        </div>
-        <Link className="button button--light" to="/schedule-cost">
-          Trace variance <ArrowRight size={17} aria-hidden="true" />
-        </Link>
-      </section>
-
-      <section className="metric-grid" aria-label="Headline performance indicators">
-        <MetricCard
-          label="Earned completion"
-          value={formatPercent(projectMetrics.earnedCompletion)}
-          status={efficiencyStatus(projectMetrics.spi)}
-          statusLabel={projectMetrics.spi !== null && projectMetrics.spi >= 0.98 ? "On plan" : "Behind plan"}
-          delta={formatPercent(
-            projectMetrics.earnedCompletion === null || projectMetrics.plannedCompletion === null
-              ? null
-              : projectMetrics.earnedCompletion - projectMetrics.plannedCompletion,
+        <div className="dca" aria-label="Delivery confidence">
+          <h2 className="label">Delivery confidence</h2>
+          <ol className="dca__scale">
+            {deliveryConfidenceRatings.map((r) => (
+              <li key={r} className={`dca__step dca__step--${r}` + (r === rating ? " is-on" : "")} aria-current={r === rating ? "true" : undefined}>
+                <span>{deliveryConfidenceLabel[r]}</span>
+              </li>
+            ))}
+          </ol>
+          {assessment && rating && !editing ? (
+            <>
+              <p className={`dca__word dca__word--${rating}`}>{deliveryConfidenceLabel[rating]}</p>
+              <p className="dca__reason">{assessment.reason}</p>
+              <p className="dca__meta">
+                Assessed by {assessment.assessedBy} on {formatDate(assessment.assessedOn)}. {deliveryConfidenceMeaning[rating]}{" "}
+                <button type="button" className="link-button" onClick={() => setEditing(true)}>
+                  Record a new assessment
+                </button>
+              </p>
+            </>
+          ) : editing ? (
+            <AssessmentForm onDone={() => setEditing(false)} previous={assessment} />
+          ) : (
+            <div className="empty-inline">
+              <p>
+                <strong>Not assessed yet.</strong> Delivery confidence is a judgement made on the evidence, so a person
+                records it with a reason. The evidence is on the right.
+              </p>
+              <button type="button" className="button button--primary" onClick={() => setEditing(true)}>
+                Record the assessment
+              </button>
+            </div>
           )}
-          detail={formatPercent(projectMetrics.plannedCompletion) + " planned"}
-        />
-        <MetricCard
-          label="Schedule performance index"
-          value={formatIndex(projectMetrics.spi)}
-          status={efficiencyStatus(projectMetrics.spi)}
-          statusLabel={projectMetrics.spi !== null && projectMetrics.spi >= 0.98 ? "Controlled" : "Adverse"}
-          delta={formatCompactCurrency(projectMetrics.sv)}
-          detail="Earned value for each £1.00 planned"
-        />
-        <MetricCard
-          label="Cost performance index"
-          value={formatIndex(projectMetrics.cpi)}
-          status={efficiencyStatus(projectMetrics.cpi)}
-          statusLabel={projectMetrics.cpi !== null && projectMetrics.cpi >= 0.98 ? "Controlled" : "Adverse"}
-          delta={formatCompactCurrency(projectMetrics.cv)}
-          detail="Earned value for each £1.00 spent"
-        />
-        <MetricCard
-          label="Forecast finish"
-          value={formatDate(forecastFinish)}
-          status={finishVarianceDays > 0 ? "adverse" : "positive"}
-          statusLabel={finishVarianceDays > 0 ? "Late" : "On baseline"}
-          delta={(finishVarianceDays > 0 ? "+" : "") + String(finishVarianceDays) + " days"}
-          detail={"Baseline " + formatDate(baselineFinish)}
-        />
-        <MetricCard
-          label="Estimate at completion"
-          value={formatCompactCurrency(projectMetrics.managementEac)}
-          status={projectMetrics.vac < 0 ? "attention" : "positive"}
-          statusLabel={projectMetrics.vac < 0 ? "Above budget" : "Within budget"}
-          delta={formatCompactCurrency(-projectMetrics.vac)}
-          detail="CPI-based management forecast"
-        />
-        <MetricCard
-          label="To-complete performance"
-          value={formatIndex(projectMetrics.tcpiBac)}
-          status={projectMetrics.tcpiBac !== null && projectMetrics.tcpiBac > 1.05 ? "adverse" : "positive"}
-          statusLabel={projectMetrics.tcpiBac !== null && projectMetrics.tcpiBac > 1.05 ? "Recovery required" : "Achievable"}
-          detail="Efficiency needed to recover the original BAC"
-        />
+        </div>
+
+        <section className="decisions" aria-labelledby="decisions-title">
+          <h2 id="decisions-title" className="section-title">
+            Needs a decision{position.decisions.length ? ` (${position.decisions.length})` : ""}
+          </h2>
+          {position.decisions.length === 0 ? (
+            <p className="muted">Nothing is waiting for a decision in this scope.</p>
+          ) : (
+            <ul>
+              {position.decisions.map((d) => (
+                <li key={d.key}>
+                  <span className="decisions__text">{d.text}</span>
+                  <span className="decisions__who">{d.who}</span>
+                  <span className="decisions__due">{d.due ? `by ${formatDate(d.due)}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="muted small">
+            Gathered from changes awaiting a decision, late key dates with a decision recorded, early warnings with
+            actions due this week, and any index outside tolerance.
+          </p>
+        </section>
       </section>
 
-      <PerformanceChart
-        trend={scopeTrend}
-        reportingPeriod={currentPoint.label}
-        reportingDate={snapshot.project.reportingDate}
-        scopeLabel={scopeLabel}
-      />
-
-      <section className="panel" aria-labelledby="work-package-title">
-        <div className="panel__header">
-          <div>
-            <p className="eyebrow">Variance ownership</p>
-            <h2 id="work-package-title">Work-package performance</h2>
-            <p className="panel__description">
-              Current snapshot reconciles to the selected scope BAC, PV, EV and AC totals.
-            </p>
-          </div>
-        </div>
-        <div
-          className="table-scroll"
-          role="region"
-          aria-label="Work-package performance table; scroll horizontally to see every measure"
-          tabIndex={0}
-        >
-          <table className="performance-table">
-            <caption className="sr-only">
-              Work-package budget and earned-value performance
-            </caption>
+      <aside className="position__evidence" aria-label="Evidence">
+        <h2 className="evidence__title">Evidence</h2>
+        <section aria-labelledby="perf-title">
+          <h3 id="perf-title" className="label">Performance against tolerance</h3>
+          <table className="table table--dark" aria-label="Headline performance indicators">
             <thead>
-              <tr>
-                <th scope="col">Work package</th>
-                <th scope="col">Owner</th>
-                <th scope="col">BAC</th>
-                <th scope="col">SV</th>
-                <th scope="col">CV</th>
-                <th scope="col">SPI</th>
-                <th scope="col">CPI</th>
-                <th scope="col">Position</th>
-              </tr>
+              <tr><th>Measure</th><th>Now</th><th>Last period</th><th>Tolerance</th></tr>
             </thead>
             <tbody>
-              {scopedWorkPackages.map((workPackage) => {
-                const metrics = calculateEarnedValue(workPackage);
-                const combinedStatus =
-                  metrics.spi !== null && metrics.cpi !== null
-                    ? efficiencyStatus(Math.min(metrics.spi, metrics.cpi))
-                    : "neutral";
-                return (
-                  <tr
-                    key={workPackage.id}
-                    className={selectedPackage ? "table-row--selected" : undefined}
-                  >
-                    <th scope="row">
-                      <span className="table-primary">{workPackage.id}</span>
-                      <span className="table-secondary">{workPackage.name}</span>
-                    </th>
-                    <td>{workPackage.owner}</td>
-                    <td>{formatCurrency(workPackage.bac)}</td>
-                    <td className={metrics.sv < 0 ? "number--adverse" : undefined}>
-                      {formatCurrency(metrics.sv)}
-                    </td>
-                    <td className={metrics.cv < 0 ? "number--adverse" : undefined}>
-                      {formatCurrency(metrics.cv)}
-                    </td>
-                    <td>{formatIndex(metrics.spi)}</td>
-                    <td>{formatIndex(metrics.cpi)}</td>
-                    <td>
-                      <StatusPill status={combinedStatus}>
-                        {combinedStatus === "positive"
-                          ? "Controlled"
-                          : combinedStatus === "attention"
-                            ? "Watch"
-                            : "Recover"}
-                      </StatusPill>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
               <tr>
-                <th scope="row" colSpan={2}>{selectedPackage ? "Selected scope" : "Project total"}</th>
-                <td>{formatCurrency(projectMetrics.bac)}</td>
-                <td className="number--adverse">{formatCurrency(projectMetrics.sv)}</td>
-                <td className="number--adverse">{formatCurrency(projectMetrics.cv)}</td>
-                <td>{formatIndex(projectMetrics.spi)}</td>
-                <td>{formatIndex(projectMetrics.cpi)}</td>
-                <td />
+                <td>Schedule performance (SPI)</td>
+                <td className={position.spiState === "below" || position.spiState === "above" ? "is-out" : ""}>{idx(k.spi)}</td>
+                <td className="muted">{idx(p?.spi)}</td>
+                <td>{tolerances ? tolText(tolerances.spiLower, tolerances.spiUpper) : "not set"}</td>
               </tr>
-            </tfoot>
+              <tr>
+                <td>Cost performance (CPI)</td>
+                <td className={position.cpiState === "below" || position.cpiState === "above" ? "is-out" : ""}>{idx(k.cpi)}</td>
+                <td className="muted">{idx(p?.cpi)}</td>
+                <td>{tolerances ? tolText(tolerances.cpiLower, tolerances.cpiUpper) : "not set"}</td>
+              </tr>
+              <tr>
+                <td>Forecast cost at completion (EAC)</td>
+                <td className={k.vac < 0 ? "is-out" : ""}>{formatCompactCurrency(k.managementEac)}</td>
+                <td className="muted">{p ? formatCompactCurrency(p.managementEac) : "–"}</td>
+                <td>budget {formatCompactCurrency(k.bac)}</td>
+              </tr>
+              <tr>
+                <td>Efficiency needed to finish on budget (TCPI)</td>
+                <td>{idx(k.tcpiBac)}</td>
+                <td className="muted">{idx(p?.tcpiBac)}</td>
+                <td>–</td>
+              </tr>
+            </tbody>
           </table>
-        </div>
-      </section>
+          <p className="small evidence__note">
+            SPI = earned ÷ planned, CPI = earned ÷ spent, EAC = budget ÷ CPI, TCPI = work left ÷ money left.
+          </p>
+        </section>
 
-      <section className="register-source-note" aria-label="Supporting register data source">
-        <strong>Supporting registers follow the global work-package scope.</strong>
-        <span>Add or edit milestones, risks and changes on their register pages; matching entries appear here immediately.</span>
-      </section>
+        <section aria-labelledby="curve-title">
+          <h3 id="curve-title" className="label">Cost and progress to date</h3>
+          <ProgressCurve trend={trend} dataDate={snapshot.project.reportingDate} bac={k.bac} eac={k.managementEac} width={600} height={210} dark />
+        </section>
 
-      <section className="exception-grid" aria-label="Management exceptions">
-        <article className="panel exception-card">
-          <div className="panel__header">
-            <div>
-              <p className="eyebrow">Milestone movement</p>
-              <h2>{lateMilestones.length} require attention</h2>
-            </div>
-            <Link to="/milestones">View register</Link>
-          </div>
-          <ul className="exception-list">
-            {lateMilestones.map((milestone) => (
-                <li key={milestone.id}>
-                  <div>
-                    <strong>{milestone.name}</strong>
-                    <span>{milestone.owner}</span>
-                  </div>
-                  <span>{formatDate(milestone.forecastDate)}</span>
+        <section aria-labelledby="dates-title">
+          <h3 id="dates-title" className="label">Key dates</h3>
+          {position.keyDates.length === 0 ? (
+            <p className="small evidence__note">
+              No key dates recorded yet. <Link to="/milestones">Add them on Key dates</Link>.
+            </p>
+          ) : (
+            <table className="table table--dark">
+              <thead><tr><th>Key date</th><th>Baseline</th><th>Forecast</th><th>Change</th></tr></thead>
+              <tbody>
+                {position.keyDates.slice(0, 6).map((d) => (
+                  <tr key={d.id}>
+                    <td>{d.id} {d.name}</td>
+                    <td>{formatShortDate(d.baseline)}</td>
+                    <td>{d.actual ? `done ${formatShortDate(d.actual)}` : formatShortDate(d.forecast)}</td>
+                    <td className={!d.actual && d.weeks > 0 ? "is-out" : ""}>{d.weeks > 0 ? "+" : ""}{d.weeks} wk</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="small evidence__note">
+            Completion: baseline {formatDate(position.completion.baseline)}, forecast {formatDate(position.completion.forecast)}
+            {position.completion.weeks ? ` (${position.completion.weeks > 0 ? "+" : ""}${position.completion.weeks} weeks)` : ""}.
+            {lateDates.length ? ` ${lateDates.length} key date${lateDates.length > 1 ? "s are" : " is"} forecast late.` : ""}
+          </p>
+        </section>
+
+        <section aria-labelledby="ew-title">
+          <h3 id="ew-title" className="label">Early warnings, NEC4 clause 15</h3>
+          {position.openWarnings.length === 0 ? (
+            <p className="small evidence__note">
+              No open early warnings. <Link to="/risks">Record one on Risks and early warnings</Link>.
+            </p>
+          ) : (
+            <ul className="ew-list">
+              {position.openWarnings.slice(0, 4).map((w) => (
+                <li key={w.id}>
+                  <span className="ew-list__id">{w.id}</span>
+                  <span>
+                    {w.matter}
+                    <small>Could {describeEffects(w.effects)}. {w.owner}: {w.action}, by {formatDate(w.actionDue)}.</small>
+                  </span>
                 </li>
               ))}
-            {lateMilestones.length === 0 ? <li>No milestone exception is recorded.</li> : null}
-          </ul>
-        </article>
-
-        <article className="panel exception-card">
-          <div className="panel__header">
-            <div>
-              <p className="eyebrow">Risk exposure</p>
-              <h2>
-                {criticalRiskCount +
-                  (criticalRiskCount === 1 ? " critical risk" : " critical risks")}
-              </h2>
-            </div>
-            <Link to="/risks">Open heatmap</Link>
-          </div>
-          <ul className="exception-list">
-            {[...activeRisks]
-              .sort(
-                (left, right) =>
-                  riskExposure(right, "residual").score -
-                  riskExposure(left, "residual").score,
-              )
-              .slice(0, 2)
-              .map((risk) => {
-                const exposure = riskExposure(risk, "residual");
-                return (
-              <li key={risk.id}>
-                <div>
-                  <strong>{risk.title}</strong>
-                  <span>{risk.owner}</span>
-                </div>
-                <StatusPill status={exposure.rating === "critical" ? "adverse" : "attention"}>
-                  {String(exposure.score)} / 25
-                </StatusPill>
-              </li>
-                );
-              })}
-            {activeRisks.length === 0 ? <li>No active risk is entered.</li> : null}
-          </ul>
-        </article>
-
-        <article className="panel exception-card">
-          <div className="panel__header">
-            <div>
-              <p className="eyebrow">Change control</p>
-              <h2>{pendingChanges.length} decisions pending</h2>
-            </div>
-            <Link to="/changes">View changes</Link>
-          </div>
-          <ul className="exception-list">
-            {pendingChanges.map((change) => (
-                <li key={change.id}>
-                  <div>
-                    <strong>{change.title}</strong>
-                    <span>{change.id + " · " + change.wbsId}</span>
-                  </div>
-                  <span>{formatCompactCurrency(change.costImpact)}</span>
-                </li>
-              ))}
-            {pendingChanges.length === 0 ? <li>No submitted change is awaiting a decision.</li> : null}
-          </ul>
-        </article>
-      </section>
+            </ul>
+          )}
+        </section>
+      </aside>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { ProjectConfigurationRepository } from "./projectConfigurationRepository
 import { ReportPublicationRepository } from "./reportPublicationRepository";
 import { ManagementRegisterRepository } from "./managementRegisterRepository";
 import { RiskAppetiteRepository } from "./riskAppetiteRepository";
+import { PositionRepository } from "./positionRepository";
 
 let browserRepositories:
   | {
@@ -17,6 +18,7 @@ let browserRepositories:
       reportPublications: ReportPublicationRepository;
       managementRegisters: ManagementRegisterRepository;
       riskAppetite: RiskAppetiteRepository;
+      position: PositionRepository;
     }
   | undefined;
 
@@ -34,6 +36,7 @@ export function getBrowserRepositories() {
     reportPublications: new ReportPublicationRepository(db),
     managementRegisters: new ManagementRegisterRepository(db),
     riskAppetite: new RiskAppetiteRepository(db),
+    position: new PositionRepository(db),
   };
   return browserRepositories;
 }

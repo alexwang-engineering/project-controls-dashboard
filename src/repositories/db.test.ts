@@ -63,7 +63,7 @@ describe("project-controls database migrations", () => {
       activeImportId: "IMPORT-001",
       reason: "created",
     });
-    expect(await upgraded.meta.get("schemaVersion")).toMatchObject({ value: "6" });
+    expect(await upgraded.meta.get("schemaVersion")).toMatchObject({ value: "7" });
     expect(await upgraded.varianceAnalyses.count()).toBe(0);
     expect(await upgraded.baselineSnapshots.count()).toBe(0);
     expect(await upgraded.reportPublications.count()).toBe(0);
@@ -133,7 +133,7 @@ describe("project-controls database migrations", () => {
         }),
       ],
     });
-    expect(await upgraded.meta.get("schemaVersion")).toMatchObject({ value: "6" });
+    expect(await upgraded.meta.get("schemaVersion")).toMatchObject({ value: "7" });
     expect(await upgraded.reportPublications.count()).toBe(0);
     upgraded.close();
   });

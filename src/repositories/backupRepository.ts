@@ -134,9 +134,12 @@ export class BackupRepository {
     if (dataset === undefined) {
       throw new Error("There is no active imported generation to back up.");
     }
-    const [managementRegister, riskAppetiteHistory] = await Promise.all([
-      this.managementRegisters.loadCurrent(dataset.manifest.projectId),
-      this.riskAppetite.loadHistory(dataset.manifest.projectId),
+    const projectId = dataset.manifest.projectId;
+    const [managementRegister, riskAppetiteHistory, positionAssessments, earlyWarningRegisters] = await Promise.all([
+      this.managementRegisters.loadCurrent(projectId),
+      this.riskAppetite.loadHistory(projectId),
+      this.db.positionAssessments.where("projectId").equals(projectId).sortBy("revision"),
+      this.db.earlyWarningRegisters.where("projectId").equals(projectId).sortBy("revision"),
     ]);
     return backupEnvelopeSchema.parse({
       format: BACKUP_FORMAT,
@@ -161,6 +164,8 @@ export class BackupRepository {
                 reason: managementRegister.reason,
               },
         riskAppetiteHistory,
+        positionAssessments,
+        earlyWarningRegisters,
       },
     });
   }
@@ -280,6 +285,8 @@ export class BackupRepository {
         this.db.managementRegisterHeads,
         this.db.managementRegisterRevisions,
         this.db.riskAppetiteRevisions,
+        this.db.positionAssessments,
+        this.db.earlyWarningRegisters,
       ],
       () =>
         this.imports
@@ -319,7 +326,8 @@ export class BackupRepository {
                   preview.envelope.applicationRecords.riskAppetiteHistory,
                 );
               });
-          }),
+          })
+          .then(() => this.restoreAppendOnly(preview)),
     );
     if (restoredManifest === undefined) {
       throw new Error("Restore transaction completed without a manifest.");
@@ -334,6 +342,22 @@ export class BackupRepository {
       })
       .catch(() => undefined);
     return manifest;
+  }
+
+  /** Restores assessments and early warning registers only into an empty history, so nothing local is overwritten. */
+  private async restoreAppendOnly(preview: BackupRestorePreview): Promise<void> {
+    const projectId = preview.prepared.manifest.projectId;
+    const { positionAssessments, earlyWarningRegisters } = preview.envelope.applicationRecords;
+    const [assessed, warned] = await Promise.all([
+      this.db.positionAssessments.where("projectId").equals(projectId).count(),
+      this.db.earlyWarningRegisters.where("projectId").equals(projectId).count(),
+    ]);
+    if (assessed === 0 && positionAssessments.length > 0) {
+      await this.db.positionAssessments.bulkAdd(positionAssessments.filter((row) => row.projectId === projectId));
+    }
+    if (warned === 0 && earlyWarningRegisters.length > 0) {
+      await this.db.earlyWarningRegisters.bulkAdd(earlyWarningRegisters.filter((row) => row.projectId === projectId));
+    }
   }
 
   async getLifecycleStatus(): Promise<BackupLifecycleStatus> {
@@ -395,6 +419,8 @@ export class BackupRepository {
         this.db.managementRegisterHeads,
         this.db.managementRegisterRevisions,
         this.db.riskAppetiteRevisions,
+        this.db.positionAssessments,
+        this.db.earlyWarningRegisters,
       ],
       () =>
         this.db.performance
@@ -409,6 +435,8 @@ export class BackupRepository {
           .then(() => this.db.managementRegisterHeads.clear())
           .then(() => this.db.managementRegisterRevisions.clear())
           .then(() => this.db.riskAppetiteRevisions.clear())
+          .then(() => this.db.positionAssessments.clear())
+          .then(() => this.db.earlyWarningRegisters.clear())
           .then(() => this.db.meta.clear())
           .then(() =>
             this.db.meta.add({

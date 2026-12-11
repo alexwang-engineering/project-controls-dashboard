@@ -20,6 +20,8 @@ export function PageGuide({
 }: PageGuideProps) {
   return (
     <section className="page-guide" aria-label={`How to use ${pageName}`}>
+      <details>
+      <summary>How to use this page</summary>
       <div className="page-guide__intro">
         <div className="page-guide__title-row">
           <BookOpenCheck size={19} aria-hidden="true" />
@@ -49,6 +51,7 @@ export function PageGuide({
           </li>
         ))}
       </ol>
+      </details>
     </section>
   );
 }

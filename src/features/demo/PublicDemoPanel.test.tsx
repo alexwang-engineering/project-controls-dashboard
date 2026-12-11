@@ -6,6 +6,8 @@ import { isPublicDemoBuild } from "../../app/publicDemo";
 import { DatasetRepository } from "../../repositories/datasetRepository";
 import { ProjectControlsDb } from "../../repositories/db";
 import { ImportRepository } from "../../repositories/importRepository";
+import { ManagementRegisterRepository } from "../../repositories/managementRegisterRepository";
+import { PositionRepository } from "../../repositories/positionRepository";
 import { ProjectConfigurationRepository } from "../../repositories/projectConfigurationRepository";
 import { loadSampleProject, PublicDemoPanel } from "./PublicDemoPanel";
 
@@ -28,10 +30,15 @@ describe("public demo", () => {
       datasets: new DatasetRepository(db),
       imports,
       configurations: new ProjectConfigurationRepository(db),
+      managementRegisters: new ManagementRegisterRepository(db),
+      position: new PositionRepository(db),
     } as Parameters<typeof loadSampleProject>[0]);
 
     expect(manifest.projectConfigurationConfirmed).toBe(true);
     expect(await db.activities.count()).toBe(60);
+    expect(await db.managementRegisterRevisions.count()).toBe(1);
+    expect((await db.positionAssessments.toArray())[0]?.rating).toBe("amber");
+    expect((await db.earlyWarningRegisters.toArray())[0]?.warnings).toHaveLength(3);
     db.close();
   });
 

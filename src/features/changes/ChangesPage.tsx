@@ -1,6 +1,7 @@
 import { FileCheck2, History, Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { useProjectStore } from "../../app/store";
+import { ChangePipeline } from "../../components/ControlCharts";
 import { useProjectPerformance } from "../../app/useProjectPerformance";
 import { PageGuide } from "../../components/PageGuide";
 import { PageHeader } from "../../components/PageHeader";
@@ -168,7 +169,7 @@ export function ChangesPage() {
       <PageHeader
         eyebrow="Baseline governance"
         title="Change control"
-        description="Assess, authorise and implement change without rewriting the original baseline or historical performance."
+        description="Only beneficial or necessary changes reach the baseline. Each request is recorded, its impact assessed, then accepted or rejected, and closed once the baseline is updated (GovS 002 7.7)."
         actions={
           <button className="button button--primary" type="button" onClick={openNew}>
             <Plus size={17} aria-hidden="true" /> Add change request
@@ -185,6 +186,8 @@ export function ChangesPage() {
           { title: "Protect the baseline", detail: "Implement only after approval, with an effective date and explicit rebaseline evidence." },
         ]}
       />
+
+      <ChangePipeline changes={scopedChanges} />
 
       {editorOpen ? (
         <RegisterEditor

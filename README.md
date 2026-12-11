@@ -19,6 +19,19 @@ The current implementation is a tested local-first slice based on the Version
 1.1 master plan. A new installation starts empty: no demonstration figures are
 presented as project data.
 
+## What it follows
+
+The December 2026 redesign was rebuilt from published guidance rather than from taste:
+
+| Area | Source | What the app does |
+|---|---|---|
+| Scope of project controls | APM, *What is project controls?* | Pages for time, cost, risk, change and reporting, plus data |
+| Baselines, tolerances, reporting, risk, change | Government Functional Standard GovS 002 Project Delivery v2.1 (7.1, 7.2.5, 7.5, 7.6, 7.7) | SPI and CPI tolerances set by the sponsor; a weekly position that states progress, outlook, risks, issues and decisions needed; change requests recorded, assessed, decided, then the baseline updated |
+| Delivery confidence | IPA, *Delivery Confidence Assessment guide for review teams* | Five-point rating (Green to Red) recorded by a person with a reason; never calculated |
+| Earned value | PMI, *Earned Value Management: A Guide to Reading the Numbers*; APM EVM Guidelines | SV, CV, SPI, CPI, EAC, VAC, TCPI |
+| Early warnings | NEC4 ECC clause 15 | Early warning register issued as numbered revisions |
+| Screen design | Stephen Few, *Dashboard Confusion* (2004) | The weekly position fits one screen: judgement and decisions on the left, evidence on the right |
+
 ## Try it in your browser
 
 [Open the public demo](https://alexwang-engineering.github.io/project-controls-dashboard/)

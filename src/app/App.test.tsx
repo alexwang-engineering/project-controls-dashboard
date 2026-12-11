@@ -30,30 +30,23 @@ describe("project controls application", () => {
     render(<App />);
 
     expect(
-      await screen.findByRole("heading", { name: "Project overview", level: 1 }),
+      await screen.findByRole("heading", { name: "Weekly position", level: 1 }),
     ).toBeInTheDocument();
-    const indicators = screen.getByRole("region", {
+    const indicators = screen.getByRole("table", {
       name: "Headline performance indicators",
     });
-    expect(within(indicators).getByText("0.900")).toBeInTheDocument();
-    expect(within(indicators).getByText("0.938")).toBeInTheDocument();
-
-    const projectTotal = screen.getByRole("row", { name: /Project total/ });
-    expect(within(projectTotal).getByText("-£150,000")).toBeInTheDocument();
-    expect(within(projectTotal).getByText("-£90,000")).toBeInTheDocument();
-
-    expect(
-      screen.getByRole("progressbar", { name: "Product build progress" }),
-    ).toHaveAttribute("value", "100");
-    expect(screen.getByText("Release evidence 94% · 88.8 / 94 hours")).toBeInTheDocument();
+    const spi = within(indicators).getByRole("row", { name: /Schedule performance/ });
+    expect(spi).toHaveTextContent("0.90");
+    const cpi = within(indicators).getByRole("row", { name: /Cost performance/ });
+    expect(cpi).toHaveTextContent("0.94");
+    // Delivery confidence is a judgement: nothing is shown until a person records it.
+    expect(screen.getByText(/Not assessed yet/)).toBeInTheDocument();
   });
 
   it.each([
-    ["/", "Project overview"],
     ["/import", "Import and data quality"],
-    ["/schedule-cost", "Schedule and cost"],
-    ["/milestones", "Milestone control"],
-    ["/risks", "Risk exposure"],
+    ["/milestones", "Key dates"],
+    ["/risks", "Risks and early warnings"],
     ["/changes", "Change control"],
     ["/report", "Weekly management report"],
     ["/settings", "Settings and data"],
@@ -81,57 +74,52 @@ describe("project controls application", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await screen.findByRole("heading", { name: "Project overview", level: 1 });
+    await screen.findByRole("heading", { name: "Weekly position", level: 1 });
 
     await user.selectOptions(
-      screen.getByRole("combobox", { name: "Global work package scope" }),
+      screen.getByRole("combobox", { name: "Work package scope" }),
       "WP300",
     );
 
     expect(screen.getByRole("status")).toHaveTextContent(
       "Global scope changed to WP300.",
     );
-    const overviewIndicators = screen.getByRole("region", {
+    const overviewIndicators = screen.getByRole("table", {
       name: "Headline performance indicators",
     });
-    expect(within(overviewIndicators).getByText("0.825")).toBeInTheDocument();
-    expect(within(overviewIndicators).getByText("0.930")).toBeInTheDocument();
-    const overviewTable = screen.getByRole("table", {
-      name: "Work-package budget and earned-value performance",
-    });
-    expect(within(overviewTable).getByRole("row", { name: /WP300/ })).toBeInTheDocument();
-    expect(within(overviewTable).queryByRole("row", { name: /WP200/ })).not.toBeInTheDocument();
+    expect(within(overviewIndicators).getByRole("row", { name: /Schedule performance/ })).toHaveTextContent("0.8");
+    expect(screen.getByText(/WP300 .*, to /)).toBeInTheDocument();
 
     const navigation = screen.getByRole("navigation", {
       name: "Primary navigation",
     });
-    await user.click(within(navigation).getByRole("link", { name: "Schedule & cost" }));
-    await screen.findByRole("heading", { name: "Schedule and cost", level: 1 });
+    await user.click(within(navigation).getByRole("link", { name: "Performance" }));
+    await screen.findByRole("heading", { name: "Performance", level: 1 });
     expect(
-      screen.getByRole("combobox", { name: "Global work package scope" }),
+      screen.getByRole("combobox", { name: "Work package scope" }),
     ).toHaveValue("WP300");
     const scheduleIndicators = screen.getByRole("region", {
       name: "Selected scope performance indicators",
     });
     expect(within(scheduleIndicators).getByText("0.825")).toBeInTheDocument();
 
-    await user.click(within(navigation).getByRole("link", { name: "Milestones" }));
-    await screen.findByRole("heading", { name: "Milestone control", level: 1 });
+    await user.click(within(navigation).getByRole("link", { name: "Key dates" }));
+    await screen.findByRole("heading", { name: "Key dates", level: 1 });
     const milestones = screen.getByRole("table", {
       name: "Scoped project milestone register",
     });
     expect(within(milestones).getByRole("row", { name: /Mechanical completion/ })).toBeInTheDocument();
     expect(within(milestones).queryByRole("row", { name: /Electrical energisation/ })).not.toBeInTheDocument();
 
-    await user.click(within(navigation).getByRole("link", { name: "Risks" }));
-    await screen.findByRole("heading", { name: "Risk exposure", level: 1 });
+    await user.click(within(navigation).getByRole("link", { name: "Risks and early warnings" }));
+    await screen.findByRole("heading", { name: "Risks and early warnings", level: 1 });
     const risks = screen.getByRole("table", {
       name: "Filtered project risk register",
     });
     expect(within(risks).getByRole("row", { name: /Mechanical alignment exceeds tolerance/ })).toBeInTheDocument();
     expect(within(risks).queryByRole("row", { name: /Panel FAT defects/ })).not.toBeInTheDocument();
 
-    await user.click(within(navigation).getByRole("link", { name: "Changes" }));
+    await user.click(within(navigation).getByRole("link", { name: "Change control" }));
     await screen.findByRole("heading", { name: "Change control", level: 1 });
     const changes = screen.getByRole("table", {
       name: "Scoped project change-request register",
@@ -147,13 +135,9 @@ describe("project controls application", () => {
       name: "Weekly management report",
       level: 1,
     });
-    const reportBoundary = screen.getByRole("region", {
-      name: "Publication scope boundary",
-    });
-    expect(reportBoundary).toHaveTextContent("Full project");
-    expect(reportBoundary).toHaveTextContent("WP300 is paused");
+    expect(screen.getByText("The weekly report always covers the whole project.")).toBeInTheDocument();
     expect(
-      screen.queryByRole("combobox", { name: "Global work package scope" }),
+      screen.queryByRole("combobox", { name: "Work package scope" }),
     ).not.toBeInTheDocument();
   });
 
@@ -161,10 +145,10 @@ describe("project controls application", () => {
     useProjectStore.setState({ selectedWorkPackage: "WP999" });
     render(<App />);
 
-    await screen.findByRole("heading", { name: "Project overview", level: 1 });
+    await screen.findByRole("heading", { name: "Weekly position", level: 1 });
     await waitFor(() =>
       expect(
-        screen.getByRole("combobox", { name: "Global work package scope" }),
+        screen.getByRole("combobox", { name: "Work package scope" }),
       ).toHaveValue("all"),
     );
     expect(useProjectStore.getState().selectedWorkPackage).toBe("all");
@@ -177,15 +161,15 @@ describe("project controls application", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await screen.findByRole("heading", { name: "Project overview", level: 1 });
+    await screen.findByRole("heading", { name: "Weekly position", level: 1 });
 
     const navigation = screen.getByRole("navigation", {
       name: "Primary navigation",
     });
-    await user.click(within(navigation).getByRole("link", { name: "Risks" }));
+    await user.click(within(navigation).getByRole("link", { name: "Risks and early warnings" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Risk exposure", level: 1 }),
+      await screen.findByRole("heading", { name: "Risks and early warnings", level: 1 }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("table", {
@@ -232,30 +216,21 @@ describe("project controls application", () => {
       name: "Primary navigation",
     });
     await user.click(
-      within(navigation).getByRole("link", { name: "Overview" }),
+      within(navigation).getByRole("link", { name: "Weekly position" }),
     );
-    const dashboardSource = await screen.findByRole("region", {
-      name: "Dashboard data source",
-    });
-    await waitFor(() =>
-      expect(dashboardSource).toHaveTextContent("Validated active generation"),
-    );
-    expect(screen.getByText("Active import")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Weekly position", level: 1 });
+    await waitFor(() => expect(screen.getByText(/^Data date /)).toBeInTheDocument());
+    expect(screen.getByRole("table", { name: "Headline performance indicators" })).toBeInTheDocument();
 
     await user.click(
-      within(navigation).getByRole("link", { name: "Schedule & cost" }),
+      within(navigation).getByRole("link", { name: "Performance" }),
     );
     expect(
-      await screen.findByRole("heading", { name: "Schedule and cost", level: 1 }),
+      await screen.findByRole("heading", { name: "Performance", level: 1 }),
     ).toBeInTheDocument();
-    const performanceSource = screen.getByRole("region", {
-      name: "Performance data source",
-    });
-    await waitFor(() =>
-      expect(performanceSource).toHaveTextContent(
-        "Calculated from the active project import",
-      ),
-    );
+    expect(
+      screen.getByRole("region", { name: "Selected scope performance indicators" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("table", {
         name: "Activity-level schedule and cost evidence",
@@ -266,7 +241,7 @@ describe("project controls application", () => {
     );
 
     await user.click(
-      within(navigation).getByRole("link", { name: "Settings & data" }),
+      within(navigation).getByRole("link", { name: "Settings and backup" }),
     );
     expect(
       await screen.findByRole("heading", { name: "Settings and data", level: 1 }),
