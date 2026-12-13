@@ -42,6 +42,134 @@ import, so every page has something to show. The data stays in your browser.
 The demo is a separate build (`VITE_PUBLIC_DEMO=true`). The product build is
 unchanged: it has no sample shortcut and starts empty.
 
+## A tour of the app
+
+Every picture below is a real screenshot of the
+[public demo](https://alexwang-engineering.github.io/project-controls-dashboard/)
+with the synthetic Aster Depot Automation Upgrade loaded (data date 14 June
+2026). None of the figures belong to a real project.
+
+### First run
+
+A new installation starts empty and asks for two CSV files. The public demo adds
+one card that loads the sample project through the same validate-and-commit
+import as real files.
+
+![First run: "No project loaded", a card to load the sample project and a card to import project data](docs/media/tour/first-run.jpg)
+
+### Weekly position
+
+The page for the sponsor, on one screen: on the left, how confident we are of
+delivery and the decisions that are needed; on the right, the evidence.
+
+![Weekly position: an Amber delivery-confidence rating with its reason, eight decisions needed, and the evidence panel](docs/media/tour/weekly-position.jpg)
+
+Delivery confidence is the IPA's five-point scale. It is recorded by a person
+with a reason and a date, never calculated. The same form records the SPI and
+CPI tolerances agreed with the sponsor:
+
+![Recording a delivery-confidence assessment: Green to Red with the IPA definitions, why this rating, who and when, and the tolerances agreed with the sponsor](docs/media/tour/delivery-confidence.jpg)
+
+<img src="docs/media/tour/evidence.jpg" width="420" align="right" alt="The evidence panel: SPI 0.90 and CPI 0.94 against a 0.95 to 1.05 tolerance, forecast cost £2.6m against a £2.4m budget, TCPI 1.09, the cost and progress curve and key dates">
+
+The evidence panel compares this period with the last and with the tolerance:
+SPI 0.90 and CPI 0.94 are outside 0.95 to 1.05, so they show in orange. The
+formulas are written under the table in plain words (SPI = earned ÷ planned,
+CPI = earned ÷ spent), followed by the planned, earned and spent curve and the
+key dates with their movement.
+
+<br clear="right">
+
+### Performance
+
+Earned value for the whole project or one work package, with a sentence that
+says what the numbers mean before the chart shows them.
+
+![Performance: "To 14 Jun 2026 the work earned £1.4m against £1.5m planned and cost £1.4m", the cumulative curve with forecast, and each work package's earned against planned with its SPI and CPI](docs/media/tour/performance.jpg)
+
+The forecast at completion is a choice, not a single number. Three formula-based
+views sit side by side, and choosing one changes the management EAC, VAC and
+TCPI without rewriting any imported cost:
+
+![EAC sensitivity: budget-rate £2.5m, CPI-continuation £2.6m (selected) and CPI × SPI £2.7m, each with its formula and assumption](docs/media/tour/eac-sensitivity.jpg)
+
+### Key dates
+
+Each key date against its baseline: the tick is the baseline, the dot the
+forecast or actual, and a red line shows a date forecast late.
+
+![Key dates: eight milestones with baseline ticks and forecast dots, two forecast late by 7 and 8 days](docs/media/tour/key-dates.jpg)
+
+Late dates carry a cause, a recovery action, an owner and a decision. Until the
+recovery is complete, the weekly report cannot be published:
+
+![Milestone position register with status, recovery control and logic evidence for each key date](docs/media/tour/milestone-position.jpg)
+
+### Risks and early warnings
+
+The NEC4 early warning register comes first: either party warns as soon as it
+knows of a matter that could increase the prices, delay completion or a key
+date. The register is issued as numbered revisions.
+
+![Early warning register, issue 1: two warnings with what they could do, the agreed action and due date](docs/media/tour/early-warnings.jpg)
+
+The risk register sits below, with the risk appetite authorised for each
+objective. The heatmap is a 5 × 5 of residual probability and impact; selecting
+a cell filters the register to it.
+
+![Risk heatmap: residual probability against impact, with the count and IDs of the risks in each cell](docs/media/tour/risk-heatmap.jpg)
+
+![The risks page: early warning register, authorised risk appetite and the filters for the register](docs/media/tour/risks.jpg)
+
+### Change control
+
+Only beneficial or necessary changes reach the baseline. Each request moves
+through recorded, impact assessed, decided and baseline updated, and the page
+warns when approved changes have not yet been put into the baseline.
+
+![Change control: requests in four stages, totals for pending decisions and cost, and a warning that two approved changes worth £77,000 are not in the baseline](docs/media/tour/change-control.jpg)
+
+The original baseline and past performance never change; only implemented
+changes may explain the active baseline, and the reconciliation shows it:
+
+![Original-to-current baseline reconciliation: original £2,400,000, implemented change £0, expected current £2,400,000, reconciled](docs/media/tour/baseline-reconciliation.jpg)
+
+### Weekly report
+
+The management report is built from the same facts as the screens. The author
+writes the narrative, decisions required and next-period focus, then publishes
+an immutable revision.
+
+![Weekly management report: report author, management summary, decisions required and next-period focus, with Save current draft and Publish immutable revision](docs/media/tour/weekly-report.jpg)
+
+Publishing stays locked while anything needed for a defensible report is
+missing, and the report says exactly what:
+
+![Publication controls need attention: five variance analyses required, a baseline version mismatch, two decisions without authority and six incomplete change records](docs/media/tour/publication-controls.jpg)
+
+### Import data
+
+Two CSV files, a schedule and a periodic performance file, go through four
+steps: select, validate, confirm, commit. Blank templates can be downloaded
+from the page.
+
+![Import and data quality: the four steps, the two files and the template downloads](docs/media/tour/import.jpg)
+
+### Settings and backup
+
+Local storage use, a request for persistent storage, a versioned JSON backup and
+a validated restore that creates a new generation instead of overwriting the current one.
+
+![Settings and data: storage usage, persistence, active generation and schema, download a versioned backup and restore from a backup](docs/media/tour/settings.jpg)
+
+### On a phone
+
+<img src="docs/media/tour/phone.jpg" width="300" alt="The evidence panel on a 390-pixel-wide phone screen, reflowed into one column">
+
+The layout reflows down to 320 px wide; the browser journeys include a
+dedicated 390 × 844 phone run.
+
+
 ## Demo
 
 A 70-second walkthrough — empty first-run state, earned-value KPIs, milestone
