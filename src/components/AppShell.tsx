@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useProjectStore } from "../app/store";
 import { useProjectPerformance } from "../app/useProjectPerformance";
@@ -30,6 +30,18 @@ export function AppShell() {
   const { snapshot, status, error } = useProjectPerformance();
   const { pathname } = useLocation();
   const effectiveScope = snapshot ? resolveWorkPackageScope(snapshot, selectedWorkPackage) : "all";
+  const navRef = useRef<HTMLElement>(null);
+
+  // On a phone the links are one scrolling row: keep the current page's link in view.
+  useEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector<HTMLElement>(".shell__link.is-active");
+    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
+    const left = active.offsetLeft - 12;
+    const right = active.offsetLeft + active.offsetWidth + 12 - nav.clientWidth;
+    if (nav.scrollLeft > left) nav.scrollLeft = left;
+    else if (nav.scrollLeft < right) nav.scrollLeft = right;
+  }, [pathname]);
 
   useEffect(() => {
     if (snapshot !== undefined && selectedWorkPackage !== "all" && effectiveScope === "all") {
@@ -59,7 +71,7 @@ export function AppShell() {
             {sourceLabel}
           </span>
         </div>
-        <nav aria-label="Primary navigation">
+        <nav ref={navRef} aria-label="Primary navigation">
           <ul className="shell__links">
             {controls.map(({ to, label, end }) => (
               <li key={to}>
