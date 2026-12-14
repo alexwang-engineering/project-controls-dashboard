@@ -115,8 +115,17 @@ h1, h2, h3 { font-family: var(--serif); letter-spacing: -0.01em; color: var(--in
   .assessment__ratings { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 760px) {
-  .shell { grid-template-columns: 1fr; }
-  .shell__nav { position: static; height: auto; }
+  .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  /* On a phone the navigation is one scrolling row, so each page starts on the first screen. */
+  .shell__nav { position: static; height: auto; padding: 14px 12px 10px; gap: 10px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .shell__project { padding: 0 6px 10px; }
+  .shell__project strong { font-size: 17px; }
+  .shell__nav nav { position: relative; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px 2px; }
+  .shell__nav nav::-webkit-scrollbar { display: none; }
+  .shell__links { display: flex; gap: 4px; }
+  .shell__link { white-space: nowrap; padding: 8px 12px; font-size: 14px; }
+  .shell__group { margin: 0 2px 0 10px; padding-left: 10px; border-left: 1px solid var(--border); white-space: nowrap; }
+  .shell__scope, .shell__note { margin-top: 0; }
   .position__report, .position__evidence, .page { padding: 24px 18px; }
   .decisions li { grid-template-columns: 1fr; gap: 2px; }
 }
