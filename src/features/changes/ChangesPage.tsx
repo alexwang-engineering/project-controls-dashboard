@@ -30,6 +30,7 @@ import {
   formatDate,
 } from "../../utils/format";
 import { RegisterEditor } from "../registers/RegisterEditor";
+import { TableScroll } from "../../components/TableScroll";
 
 const changeTone: Record<ChangeStatus, MetricStatus> = {
   draft: "neutral",
@@ -187,7 +188,11 @@ export function ChangesPage() {
         ]}
       />
 
-      <ChangePipeline changes={scopedChanges} />
+      <section aria-labelledby="change-pipeline-title">
+        {/* The step labels are h3s; this keeps the outline h1 → h2 → h3. */}
+        <h2 id="change-pipeline-title" className="sr-only">Change requests by step</h2>
+        <ChangePipeline changes={scopedChanges} />
+      </section>
 
       {editorOpen ? (
         <RegisterEditor
@@ -455,7 +460,7 @@ export function ChangesPage() {
               </p>
             )}
             {baselineReconciliation.changeComparisons.length > 0 ? (
-              <div className="table-scroll">
+              <TableScroll label="Pre-change variance and post-change performance">
                 <table>
                   <caption>Pre-change variance and post-change performance</caption>
                   <thead>
@@ -482,7 +487,7 @@ export function ChangesPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : null}
           </>
         )}
@@ -507,7 +512,7 @@ export function ChangesPage() {
             <span>Clear the work-package scope or add a request for {selectedWorkPackage}.</span>
           </div>
         ) : (
-          <div className="table-scroll">
+          <TableScroll label="Scoped project change-request register">
             <table>
               <caption className="sr-only">Scoped project change-request register</caption>
               <thead>
@@ -564,7 +569,7 @@ export function ChangesPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </section>
     </div>

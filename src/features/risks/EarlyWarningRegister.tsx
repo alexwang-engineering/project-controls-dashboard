@@ -10,6 +10,7 @@ import {
   type EarlyWarningEffect,
 } from "../../domain/earlyWarnings";
 import { formatDate } from "../../utils/format";
+import { TableScroll } from "../../components/TableScroll";
 
 const empty = {
   matter: "",
@@ -148,6 +149,7 @@ export function EarlyWarningRegister() {
       {open.length === 0 ? (
         <p className="muted">No open early warnings.</p>
       ) : (
+        <TableScroll label="Open early warnings">
         <table className="table ewr__table">
           <thead><tr><th>Warning</th><th>Could</th><th>Action</th><th>Due</th><th><span className="sr-only">Remove</span></th></tr></thead>
           <tbody>
@@ -162,6 +164,7 @@ export function EarlyWarningRegister() {
             ))}
           </tbody>
         </table>
+        </TableScroll>
       )}
       {removed.length ? (
         <p className="small muted">Removed from the register: {removed.map((w) => `${w.id} (${formatDate(w.removedOn!)})`).join(", ")}.</p>

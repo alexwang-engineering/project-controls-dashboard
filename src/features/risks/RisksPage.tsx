@@ -27,6 +27,7 @@ import type {
 import { formatDate } from "../../utils/format";
 import { RegisterEditor } from "../registers/RegisterEditor";
 import { RiskHeatmap, type RiskHeatmapCell } from "./RiskHeatmap";
+import { TableScroll } from "../../components/TableScroll";
 
 const riskTone: Record<RiskRating, MetricStatus> = {
   low: "positive",
@@ -504,7 +505,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
         ) : filteredRisks.length === 0 ? (
           <div className="register-empty"><strong>No risks match the global scope and current filters.</strong><span>Clear the work-package scope or change a local filter to restore records.</span></div>
         ) : (
-          <div className="table-scroll">
+          <TableScroll label="Filtered project risk register">
             <table>
               <caption className="sr-only">Filtered project risk register</caption>
               <thead><tr><th scope="col">Risk</th><th scope="col">Owner</th><th scope="col">Exposure</th><th scope="col">Rating</th><th scope="col">Trend</th><th scope="col">Trigger / control</th><th scope="col">Decision</th><th scope="col">Treatment due</th><th scope="col">Actions</th></tr></thead>
@@ -531,7 +532,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
                   })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </section>
     </div>

@@ -133,13 +133,13 @@ describe("risk-control page", () => {
 
     expect(
       screen.getByRole("button", {
-        name: "Probability 2, impact 3: 1 risk (R-002)",
+        name: "1 R-002: probability 2, impact 3",
       }),
     ).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Exposure basis"), "inherent");
     expect(
       screen.getByRole("button", {
-        name: "Probability 3, impact 4: 1 risk (R-002)",
+        name: "1 R-002: probability 3, impact 4",
       }),
     ).toBeInTheDocument();
     const row = screen.getByRole("row", { name: /Incomplete test scripts/ });
@@ -152,7 +152,7 @@ describe("risk-control page", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Probability 4, impact 4: 1 risk (R-001)",
+        name: "1 R-001: probability 4, impact 4",
       }),
     );
 

@@ -31,6 +31,7 @@ import {
 } from "../../utils/format";
 import { EacScenarioPanel } from "./EacScenarioPanel";
 import { VarianceAnalysisPanel } from "./VarianceAnalysisPanel";
+import { TableScroll } from "../../components/TableScroll";
 
 export function ScheduleCostPage() {
   const { snapshot } = useProjectPerformance();
@@ -320,6 +321,7 @@ function WorkPackageMultiples({ snapshot, period, selected }: { snapshot: Projec
   return (
     <div className="wp-multiples">
       <h2 className="label">Work packages, to this period</h2>
+      <TableScroll label="Work packages, to this period">
       <table className="table">
         <thead><tr><th>Package</th><th>Earned against planned</th><th>SPI</th><th>CPI</th></tr></thead>
         <tbody>
@@ -340,6 +342,7 @@ function WorkPackageMultiples({ snapshot, period, selected }: { snapshot: Projec
           ))}
         </tbody>
       </table>
+      </TableScroll>
       <p className="small muted">Bar: earned (gold), planned (grey tick), spent (navy tick), on one scale for all packages.</p>
     </div>
   );

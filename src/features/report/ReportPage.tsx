@@ -54,6 +54,7 @@ import {
   formatDate,
   formatIndex,
 } from "../../utils/format";
+import { TableScroll } from "../../components/TableScroll";
 
 export interface ReportPageDependencies {
   loadSignedAnalyses: (
@@ -611,7 +612,7 @@ function ReportWorkspace({
               <div><p className="eyebrow">Performance reconciliation</p><h2 id="report-kpi-title">Current-period and cumulative status</h2></div>
               <span>{report.currentPeriod.label} · {formatDate(report.currentPeriod.period)}</span>
             </div>
-            <div className="table-scroll">
+            <TableScroll label="Current-period and cumulative performance">
               <table>
                 <caption>Current-period and cumulative performance</caption>
                 <thead><tr><th scope="col">Metric</th><th scope="col">Current period</th><th scope="col">Cumulative</th></tr></thead>
@@ -621,7 +622,7 @@ function ReportWorkspace({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </section>
 
           <section className="report-section" aria-labelledby="report-forecast-title">
@@ -648,11 +649,11 @@ function ReportWorkspace({
               <span>{report.varianceExceptions.length} threshold exception{report.varianceExceptions.length === 1 ? "" : "s"}</span>
             </div>
             {report.varianceExceptions.length === 0 ? <p>No variance exception is required.</p> : (
-              <div className="table-scroll"><table><caption>Signed variance-analysis coverage</caption><thead><tr><th scope="col">Scope</th><th scope="col">Metrics</th><th scope="col">Analysis</th><th scope="col">Cause and impact</th><th scope="col">Action / owner / due</th></tr></thead><tbody>
+              <TableScroll label="Signed variance-analysis coverage"><table><caption>Signed variance-analysis coverage</caption><thead><tr><th scope="col">Scope</th><th scope="col">Metrics</th><th scope="col">Analysis</th><th scope="col">Cause and impact</th><th scope="col">Action / owner / due</th></tr></thead><tbody>
                 {report.varianceExceptions.map((exception) => (
                   <tr key={exception.scopeId}><th scope="row"><span className="table-primary">{exception.scopeName}</span><span className="table-secondary">{exception.scopeId === "all" ? "Project total" : exception.scopeId}</span></th><td>{exception.breachedMetrics.join(" · ")}</td><td>{exception.analysisStatus === "signed" ? `Signed revision ${String(exception.signedRevision)}` : exception.analysisStatus === "stale" ? "Stale — re-sign required" : "Required before publication"}</td><td>{exception.rootCause ? <><span className="table-primary">{exception.rootCause}</span><span className="table-secondary">{exception.impact}</span></> : "No approved causal evidence"}</td><td>{exception.correctiveAction ? <><span className="table-primary">{exception.correctiveAction}</span><span className="table-secondary">{exception.owner} · {exception.dueDate ? formatDate(exception.dueDate) : "No due date"}</span></> : `${exception.accountableOwner} must complete the analysis.`}</td></tr>
                 ))}
-              </tbody></table></div>
+              </tbody></table></TableScroll>
             )}
           </section>
 
@@ -668,7 +669,7 @@ function ReportWorkspace({
 
           <section className="report-section" aria-labelledby="report-actions-title">
             <div className="report-section__heading"><div><p className="eyebrow">Next period</p><h2 id="report-actions-title">Owned corrective actions</h2></div><span>{report.actions.length} signed actions</span></div>
-            {report.actions.length === 0 ? <p>No publishable action is available until current variance analyses are signed.</p> : <div className="table-scroll"><table><caption>Corrective actions for the next period</caption><thead><tr><th scope="col">Scope</th><th scope="col">Action</th><th scope="col">Owner</th><th scope="col">Due</th><th scope="col">Status / evidence</th></tr></thead><tbody>{report.actions.map((action) => <tr key={action.scopeId}><th scope="row">{action.scopeId}</th><td>{action.action}</td><td>{action.owner}</td><td>{formatDate(action.dueDate)}</td><td><span className="table-primary">{action.status}</span><span className="table-secondary">{action.evidence}</span></td></tr>)}</tbody></table></div>}
+            {report.actions.length === 0 ? <p>No publishable action is available until current variance analyses are signed.</p> : <TableScroll label="Corrective actions for the next period"><table><caption>Corrective actions for the next period</caption><thead><tr><th scope="col">Scope</th><th scope="col">Action</th><th scope="col">Owner</th><th scope="col">Due</th><th scope="col">Status / evidence</th></tr></thead><tbody>{report.actions.map((action) => <tr key={action.scopeId}><th scope="row">{action.scopeId}</th><td>{action.action}</td><td>{action.owner}</td><td>{formatDate(action.dueDate)}</td><td><span className="table-primary">{action.status}</span><span className="table-secondary">{action.evidence}</span></td></tr>)}</tbody></table></TableScroll>}
           </section>
 
           <section className="report-section" aria-labelledby="report-baseline-title">
@@ -683,7 +684,7 @@ function ReportWorkspace({
               <div><span>Historical PV / EV / AC</span><strong>{report.baseline.historicalPerformancePreserved ? "Preserved" : "Rewritten — blocked"}</strong><small>{report.baseline.effectiveChangeIds.length} effective changes</small></div>
               <div><span>Other referenced baselines</span><strong>{report.baseline.otherBaselineVersions.length === 0 ? "None" : report.baseline.otherBaselineVersions.join(", ")}</strong></div>
             </div>
-            {report.baseline.changeComparisons.length > 0 ? <div className="table-scroll"><table><caption>Pre-change variance retained after implementation</caption><thead><tr><th scope="col">Change</th><th scope="col">Effective</th><th scope="col">Versions</th><th scope="col">Pre-change SV / CV</th><th scope="col">Post-change SV / CV</th></tr></thead><tbody>{report.baseline.changeComparisons.map((comparison) => <tr key={comparison.changeId}><th scope="row">{comparison.changeId}</th><td>{formatDate(comparison.effectiveDate)}</td><td>{comparison.fromVersion} → {comparison.toVersion}</td><td>{formatCurrency(comparison.preChange.metrics.sv)} / {formatCurrency(comparison.preChange.metrics.cv)}</td><td>{formatCurrency(comparison.postChange.metrics.sv)} / {formatCurrency(comparison.postChange.metrics.cv)}</td></tr>)}</tbody></table></div> : null}
+            {report.baseline.changeComparisons.length > 0 ? <TableScroll label="Pre-change variance retained after implementation"><table><caption>Pre-change variance retained after implementation</caption><thead><tr><th scope="col">Change</th><th scope="col">Effective</th><th scope="col">Versions</th><th scope="col">Pre-change SV / CV</th><th scope="col">Post-change SV / CV</th></tr></thead><tbody>{report.baseline.changeComparisons.map((comparison) => <tr key={comparison.changeId}><th scope="row">{comparison.changeId}</th><td>{formatDate(comparison.effectiveDate)}</td><td>{comparison.fromVersion} → {comparison.toVersion}</td><td>{formatCurrency(comparison.preChange.metrics.sv)} / {formatCurrency(comparison.preChange.metrics.cv)}</td><td>{formatCurrency(comparison.postChange.metrics.sv)} / {formatCurrency(comparison.postChange.metrics.cv)}</td></tr>)}</tbody></table></TableScroll> : null}
           </section>
 
           <section className="report-section report-sources" aria-labelledby="report-sources-title">

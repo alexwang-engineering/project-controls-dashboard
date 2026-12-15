@@ -79,15 +79,17 @@ export function RiskHeatmap({
                   const selected =
                     selectedCell?.probability === probability &&
                     selectedCell.impact === impact;
-                  const countLabel = `${matchingRisks.length} ${
-                    matchingRisks.length === 1 ? "risk" : "risks"
-                  }${riskNames ? ` (${riskNames})` : ""}`;
+                  // The name starts with the cell's visible text (count, then
+                  // risk IDs) so speech users can say what they see (WCAG 2.5.3).
+                  const visibleText = matchingRisks.length
+                    ? `${matchingRisks.length} ${riskNames}`
+                    : "No risks";
 
                   return (
                     <td key={impact} className={scoreClass(score)}>
                       <button
                         type="button"
-                        aria-label={`Probability ${probability}, impact ${impact}: ${countLabel}`}
+                        aria-label={`${visibleText}: probability ${probability}, impact ${impact}`}
                         aria-pressed={selected}
                         onClick={() =>
                           onSelectCell(

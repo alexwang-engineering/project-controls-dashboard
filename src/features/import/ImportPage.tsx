@@ -25,6 +25,7 @@ import {
   reviewImportFiles,
   type ImportReview,
 } from "./importWorkflow";
+import { TableScroll } from "../../components/TableScroll";
 
 export interface ImportPageDependencies {
   reviewFiles: (schedule: File, performance: File) => Promise<ImportReview>;
@@ -647,7 +648,7 @@ export function ImportPage({
                     <div><strong>No validation issues found.</strong><span>Both files passed all current import rules.</span></div>
                   </div>
                 ) : (
-                  <div className="table-scroll">
+                  <TableScroll label="CSV validation issues">
                     <table>
                       <caption className="sr-only">CSV validation issues</caption>
                       <thead><tr><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Field / code</th><th scope="col">Rule and correction</th></tr></thead>
@@ -662,7 +663,7 @@ export function ImportPage({
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </TableScroll>
                 )}
                 {sortedIssues.length > 50 ? <p className="issue-limit">Showing the first 50 issues. Download the report for all {sortedIssues.length}.</p> : null}
               </section>
