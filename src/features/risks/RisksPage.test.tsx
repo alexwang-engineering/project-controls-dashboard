@@ -146,6 +146,18 @@ describe("risk-control page", () => {
     expect(within(row).getByText("3 × 4 = 12")).toBeInTheDocument();
   });
 
+  it("names each heatmap cell starting with its visible text (WCAG 2.5.3)", () => {
+    render(<RisksPage reportingDateOverride="2026-07-20" />);
+    const map = screen.getByRole("table", { name: /risk heatmap/i });
+    const cells = within(map).getAllByRole("button");
+    expect(cells.length).toBe(25);
+    for (const cell of cells) {
+      const shown = cell.textContent ?? "";
+      if (shown === "–") continue; // an empty cell shows a dash and is named "No risks"
+      expect(cell.getAttribute("aria-label")?.startsWith(shown)).toBe(true);
+    }
+  });
+
   it("filters the register by an accessible heatmap cell and explains the matrix", async () => {
     const user = userEvent.setup();
     render(<RisksPage reportingDateOverride="2026-07-20" />);
