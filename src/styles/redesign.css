@@ -48,6 +48,7 @@ h1, h2, h3 { font-family: var(--serif); letter-spacing: -0.01em; color: var(--in
 
 .dca__scale { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .dca__step { font-size: 13px; color: var(--muted); }
+.dca__step span { display: block; padding-right: 6px; } /* a little space between neighbouring labels on narrow screens */
 .dca__step::before { content: ""; display: block; height: 6px; border-radius: 3px; background: #eceef2; margin-bottom: 6px; }
 .dca__step.is-on { color: var(--ink); font-weight: 600; }
 .dca__step--green.is-on::before { background: #2f7d55; }

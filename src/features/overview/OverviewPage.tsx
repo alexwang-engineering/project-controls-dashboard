@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import { useProjectStore } from "../../app/store";
 import { usePositionStore } from "../../app/positionStore";
@@ -80,7 +80,10 @@ export function OverviewPage() {
           <ol className="dca__scale">
             {deliveryConfidenceRatings.map((r) => (
               <li key={r} className={`dca__step dca__step--${r}` + (r === rating ? " is-on" : "")} aria-current={r === rating ? "true" : undefined}>
-                <span>{deliveryConfidenceLabel[r]}</span>
+                {/* "Amber/Green" may break after the slash, so labels do not run together on a phone. */}
+                <span>{deliveryConfidenceLabel[r].split("/").map((part, i) => (
+                  <Fragment key={part}>{i > 0 ? <>/<wbr /></> : null}{part}</Fragment>
+                ))}</span>
               </li>
             ))}
           </ol>

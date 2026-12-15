@@ -164,10 +164,13 @@ a validated restore that creates a new generation instead of overwriting the cur
 
 ### On a phone
 
-<img src="docs/media/tour/phone.jpg" width="300" alt="The evidence panel on a 390-pixel-wide phone screen, reflowed into one column">
+<img src="docs/media/tour/phone.jpg" width="300" alt="The weekly position on a 390-pixel-wide phone: the delivery-confidence scale with Amber selected, the reason for the rating and the start of the decisions needed">
 
-The layout reflows down to 320 px wide; the browser journeys include a
-dedicated 390 × 844 phone run.
+On a phone the weekly position becomes one column: the judgement and the
+decisions first, then the evidence. The layout reflows down to 320 px wide,
+and wide tables scroll inside their own box. The browser journeys include a
+390 × 844 phone run that loads a full project and checks every page at 390,
+360 and 320 px.
 
 
 ## Demo
