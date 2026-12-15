@@ -6,6 +6,39 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Public demo build (`VITE_PUBLIC_DEMO=true`) published to GitHub Pages: the
+  empty overview offers one click to load the synthetic Aster Depot project
+  through the normal validate-and-commit import. The product build is
+  unchanged and still opens empty (#21).
+- Share-card tags and picture for the public demo page (#28).
+
+### Changed
+
+- Project panel redesigned from published guidance: APM, GovS 002 v2.1, the
+  IPA delivery confidence guide, PMI earned value guidance, NEC4 clause 15
+  and Few (2004); see "What it follows" in the README (#24).
+- Phone layout: navigation is one scrolling row so pages start on the first
+  screen (#26), the weekly position shows again at 390 px and pages no longer
+  scroll sideways (#29).
+- Browser routing moved to the consolidated `react-router` package (#9).
+- CI: Actions moved to current majors, including `configure-pages` v6 on
+  Node 24 (#1, #2, #3, #27); pinned security audit and CI reliability fixes
+  (#5, #8).
+
+### Fixed
+
+- Import worker rejects messages that carry a document origin, checked before
+  the payload is read (CodeQL `js/missing-origin-check`) (#11).
+- Failed GitHub Pages deployments are retried once after 60 seconds (#25).
+
+### Security
+
+- React Router 8.3.0, zod and Vite updated to patched versions (#9, #22);
+  Vitest 4.1.12 clears three moderate advisories (#23); dependency refreshes
+  (#10, #25).
+
 ## [0.1.0] - 2026-07-22
 
 Initial public release — a tested local-first slice of the Version 1.1 master
