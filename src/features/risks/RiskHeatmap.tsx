@@ -98,7 +98,9 @@ export function RiskHeatmap({
                         }
                       >
                         <strong>{matchingRisks.length || "–"}</strong>
-                        {matchingRisks.length > 0 ? <span>{riskNames}</span> : null}
+                        {/* A real space: without it the text reads "1R-001", which
+                            doesn't match the name's "1 R-001" (axe flags it). */}
+                        {matchingRisks.length > 0 ? <>{" "}<span>{riskNames}</span></> : null}
                       </button>
                     </td>
                   );
