@@ -13,6 +13,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   through the normal validate-and-commit import. The product build is
   unchanged and still opens empty (#21).
 - Share-card tags and picture for the public demo page (#28).
+- A captioned 83-second walkthrough of the current version
+  (`docs/media/demo-v2.mp4`) and the Playwright script that records it
+  (`scripts/record-demo.mjs`).
 
 ### Changed
 
