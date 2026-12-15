@@ -101,6 +101,20 @@ const defaultDependencies: SettingsPageDependencies = {
   reset: () => getBrowserRepositories().backups.resetAllLocalData(),
 };
 
+const plural = (count: number, one: string, many: string) =>
+  `${count} ${count === 1 ? one : many}`;
+
+const signedEvidenceSummary = (preview: BackupRestorePreview) => {
+  const { varianceAnalyses, reportPublications } = preview.envelope.applicationRecords;
+  const total = varianceAnalyses.length + reportPublications.length;
+  if (total === 0) return "None in this backup";
+  const added =
+    preview.varianceAnalysesToRestore.length +
+    preview.reportPublicationsToRestore.length;
+  const summary = `${plural(varianceAnalyses.length, "signed variance analysis", "signed variance analyses")} · ${plural(reportPublications.length, "published report revision", "published report revisions")}`;
+  return added === total ? summary : `${summary} (${total - added} already on this device)`;
+};
+
 const formatBytes = (value?: number) => {
   if (value === undefined) return "Unavailable";
   if (value < 1024) return `${value} B`;
@@ -333,9 +347,10 @@ export function SettingsPage({
             <div><dt>Accepted rows</dt><dd>{preview.envelope.dataset.manifest.totals.acceptedRows}</dd></div>
             <div><dt>Management records</dt><dd>{preview.envelope.applicationRecords.managementRegister === null ? "No register snapshot" : `${preview.envelope.applicationRecords.managementRegister.snapshot.milestones.length} milestones · ${preview.envelope.applicationRecords.managementRegister.snapshot.risks.length} risks · ${preview.envelope.applicationRecords.managementRegister.snapshot.changes.length} changes`}</dd></div>
             <div><dt>Risk appetite</dt><dd>{preview.envelope.applicationRecords.riskAppetiteHistory.length} authorised revision{preview.envelope.applicationRecords.riskAppetiteHistory.length === 1 ? "" : "s"}</dd></div>
+            <div><dt>Signed evidence</dt><dd>{signedEvidenceSummary(preview)}</dd></div>
           </dl>
           <label className="confirmation-check"><input type="checkbox" checked={restoreConfirmed} onChange={(event) => setRestoreConfirmed(event.target.checked)} /><span>I understand this will create and activate a new immutable generation; the current generation remains in history.</span></label>
-          <div className="restore-preview__actions"><span>{preview.createsProjectRegistry ? "This restore will also create the confirmed project registry." : "The backup registry matches the confirmed local registry."} The included management-register snapshot and compatible appetite history commit in the same outer transaction.</span><button className="button button--primary" type="button" disabled={isBusy || !restoreConfirmed} onClick={restoreBackup}>{busyAction === "restore" ? <LoaderCircle aria-hidden="true" className="spin" size={17} /> : <Database size={17} aria-hidden="true" />} Commit atomic restore</button></div>
+          <div className="restore-preview__actions"><span>{preview.createsProjectRegistry ? "This restore will also create the confirmed project registry." : "The backup registry matches the confirmed local registry."} The included management-register snapshot, compatible appetite history and missing signed evidence commit in the same outer transaction.</span><button className="button button--primary" type="button" disabled={isBusy || !restoreConfirmed} onClick={restoreBackup}>{busyAction === "restore" ? <LoaderCircle aria-hidden="true" className="spin" size={17} /> : <Database size={17} aria-hidden="true" />} Commit atomic restore</button></div>
         </section>
       ) : null}
 

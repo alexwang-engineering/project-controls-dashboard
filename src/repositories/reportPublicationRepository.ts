@@ -64,7 +64,7 @@ export interface ReportPublicationContextState {
 const draftRecordId = (contextKey: string, sourceImportId: string) =>
   `REPORT-DRAFT::${contextKey}::${sourceImportId}`;
 
-const publishedRecordId = (contextKey: string, revision: number) =>
+export const publishedRecordId = (contextKey: string, revision: number) =>
   `REPORT-PUBLISHED::${contextKey}::${String(revision)}`;
 
 const assertActivePointer = (
@@ -82,7 +82,7 @@ const assertFingerprint = (input: ReportPublicationInput) => {
 const parseTimestamp = (value: string) =>
   z.iso.datetime({ offset: true }).parse(value);
 
-const assertStoredRecord = (record: WeeklyReportPublicationRecord) => {
+export const assertStoredRecord = (record: WeeklyReportPublicationRecord) => {
   reportNarrativeDraftSchema.parse(record.narrative);
   if (
     record.contextKey !== reportContextKey(record.report.identity) ||

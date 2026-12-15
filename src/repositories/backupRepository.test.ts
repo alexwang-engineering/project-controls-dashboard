@@ -280,6 +280,8 @@ describe("versioned backup and validated restore", () => {
       riskAppetiteHistory: [],
       positionAssessments: [],
       earlyWarningRegisters: [],
+      varianceAnalyses: [],
+      reportPublications: [],
     });
   });
 

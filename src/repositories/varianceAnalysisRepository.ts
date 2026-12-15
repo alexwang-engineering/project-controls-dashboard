@@ -58,7 +58,7 @@ export interface SignedReportAnalysisQuery {
 const draftRecordId = (contextKey: string, sourceImportId: string) =>
   `DRAFT::${contextKey}::${sourceImportId}`;
 
-const signedRecordId = (contextKey: string, revision: number) =>
+export const signedRecordId = (contextKey: string, revision: number) =>
   `SIGNED::${contextKey}::${String(revision)}`;
 
 const activePointer = (value?: string) => value ?? null;
