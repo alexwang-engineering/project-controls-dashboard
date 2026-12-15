@@ -6,9 +6,9 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 <p align="center">
-  <video src="https://github.com/user-attachments/assets/dbd2750b-0489-42d9-bed0-e9fc373c9d45" poster="https://raw.githubusercontent.com/alexwang-engineering/project-controls-dashboard/main/docs/media/demo-poster.png" width="760" controls muted></video>
+  <a href="docs/media/demo-v2.mp4"><img src="docs/media/demo-poster.jpg" width="760" alt="The weekly position of the sample project: an Amber delivery-confidence rating with its reason, the decisions needed, and the evidence panel. Opens the walkthrough video."></a>
   <br>
-  <em>70-second walkthrough — empty first run, earned-value KPIs, milestone recovery, the risk heatmap and the change-control baseline guard.</em>
+  <em><a href="docs/media/demo-v2.mp4">83-second walkthrough</a> of the current version, with captions: the sample project, weekly position and its evidence, earned value and the EAC selection, key dates, the risk heatmap filtering the register, change control and the report's publication controls.</em>
 </p>
 
 A local-first project-controls application for turning your engineering
@@ -175,9 +175,12 @@ and wide tables scroll inside their own box. The browser journeys include a
 
 ## Demo
 
-A 70-second walkthrough — empty first-run state, earned-value KPIs, milestone
-recovery controls, the risk heatmap and the change-control baseline guard — is
-attached to the [v0.1.0 release](https://github.com/alexwang-engineering/project-controls-dashboard/releases/tag/v0.1.0)
+[`docs/media/demo-v2.mp4`](docs/media/demo-v2.mp4) (83 seconds, captioned) walks
+through the public demo build of the current version. It is recorded with
+Playwright from a script, so it can be made again after the next redesign.
+
+The first walkthrough, of version 0.1.0 before the redesign, is still attached
+to the [v0.1.0 release](https://github.com/alexwang-engineering/project-controls-dashboard/releases/tag/v0.1.0)
 ([direct download](https://github.com/alexwang-engineering/project-controls-dashboard/releases/download/v0.1.0/pcd-demo.mp4)).
 
 ## Case study
