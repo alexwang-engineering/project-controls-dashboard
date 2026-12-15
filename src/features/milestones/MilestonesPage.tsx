@@ -21,6 +21,7 @@ import {
 import type { MetricStatus, Milestone, MilestoneStatus } from "../../domain/types";
 import { formatDate } from "../../utils/format";
 import { RegisterEditor } from "../registers/RegisterEditor";
+import { TableScroll } from "../../components/TableScroll";
 
 const statusPresentation: Record<
   MilestoneStatus,
@@ -280,7 +281,7 @@ export function MilestonesPage() {
         ) : scopedMilestones.length === 0 ? (
           <div className="register-empty"><strong>No milestones match this view.</strong><span>Change the milestone view or clear the global work-package scope.</span></div>
         ) : (
-          <div className="table-scroll"><table className="milestone-table"><caption className="sr-only">Scoped project milestone register</caption><thead><tr><th scope="col">Milestone / owner</th><th scope="col">Dates and movement</th><th scope="col">Status</th><th scope="col">Recovery control</th><th scope="col">Logic evidence</th><th scope="col">Actions</th></tr></thead><tbody>
+          <TableScroll label="Scoped project milestone register"><table className="milestone-table"><caption className="sr-only">Scoped project milestone register</caption><thead><tr><th scope="col">Milestone / owner</th><th scope="col">Dates and movement</th><th scope="col">Status</th><th scope="col">Recovery control</th><th scope="col">Logic evidence</th><th scope="col">Actions</th></tr></thead><tbody>
             {scopedMilestones.map((milestone) => {
               const presentation = statusPresentation[milestone.status];
               const outcomeDate = milestone.actualDate ?? milestone.forecastDate;
@@ -311,7 +312,7 @@ export function MilestonesPage() {
                 ) : null,
               ];
             })}
-          </tbody></table></div>
+          </tbody></table></TableScroll>
         )}
       </section>
     </div>

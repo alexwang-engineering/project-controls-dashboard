@@ -177,7 +177,7 @@ describe("project controls application", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText(/Probability 4, impact 4: 1 risk/),
+      screen.getByLabelText(/^1 R-\d+: probability 4, impact 4$/),
     ).toHaveTextContent("R-001");
   });
 

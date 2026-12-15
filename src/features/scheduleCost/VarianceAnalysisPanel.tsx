@@ -15,6 +15,7 @@ import {
   type VarianceAnalysisContextState,
 } from "../../repositories/varianceAnalysisRepository";
 import { formatCurrency, formatDate, formatIndex } from "../../utils/format";
+import { TableScroll } from "../../components/TableScroll";
 
 export interface VarianceAnalysisPanelDependencies {
   load: (
@@ -438,7 +439,7 @@ export function VarianceAnalysisPanel({
               <p>Read-only evidence remains available after later imports or corrective actions.</p>
             </div>
           </div>
-          <div className="table-scroll">
+          <TableScroll label="Signed variance-analysis history">
             <table>
               <caption className="sr-only">Signed variance-analysis history</caption>
               <thead>
@@ -476,7 +477,7 @@ export function VarianceAnalysisPanel({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
       ) : null}
     </section>

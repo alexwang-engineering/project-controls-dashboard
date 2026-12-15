@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import type { TrendPoint } from "../../domain/types";
 import { formatCompactCurrency, formatCurrency } from "../../utils/format";
+import { TableScroll } from "../../components/TableScroll";
 
 interface PerformanceChartProps {
   trend: TrendPoint[];
@@ -135,7 +136,7 @@ export function PerformanceChart({
 
       <details className="chart-data">
         <summary>View chart data as a table</summary>
-        <div className="table-scroll">
+        <TableScroll label="Cumulative planned value, earned value and actual cost by week">
           <table>
             <caption className="sr-only">
               Cumulative planned value, earned value and actual cost by week
@@ -167,7 +168,7 @@ export function PerformanceChart({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </details>
     </section>
   );

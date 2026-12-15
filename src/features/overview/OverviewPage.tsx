@@ -21,6 +21,7 @@ import { buildWeeklyPosition } from "../../domain/viewModels/weeklyPosition";
 import { formatCompactCurrency, formatDate, formatShortDate } from "../../utils/format";
 import { PublicDemoPanel } from "../demo/PublicDemoPanel";
 import { AssessmentForm } from "./AssessmentForm";
+import { TableScroll } from "../../components/TableScroll";
 
 const idx = (v: number | null | undefined) => (v === null || v === undefined ? "–" : v.toFixed(2));
 
@@ -137,6 +138,7 @@ export function OverviewPage() {
         <h2 className="evidence__title">Evidence</h2>
         <section aria-labelledby="perf-title">
           <h3 id="perf-title" className="label">Performance against tolerance</h3>
+          <TableScroll label="Headline performance indicators">
           <table className="table table--dark" aria-label="Headline performance indicators">
             <thead>
               <tr><th>Measure</th><th>Now</th><th>Last period</th><th>Tolerance</th></tr>
@@ -168,6 +170,7 @@ export function OverviewPage() {
               </tr>
             </tbody>
           </table>
+          </TableScroll>
           <p className="small evidence__note">
             SPI = earned ÷ planned, CPI = earned ÷ spent, EAC = budget ÷ CPI, TCPI = work left ÷ money left.
           </p>
@@ -185,6 +188,7 @@ export function OverviewPage() {
               No key dates recorded yet. <Link to="/milestones">Add them on Key dates</Link>.
             </p>
           ) : (
+            <TableScroll label="Key dates">
             <table className="table table--dark">
               <thead><tr><th>Key date</th><th>Baseline</th><th>Forecast</th><th>Change</th></tr></thead>
               <tbody>
@@ -198,6 +202,7 @@ export function OverviewPage() {
                 ))}
               </tbody>
             </table>
+            </TableScroll>
           )}
           <p className="small evidence__note">
             Completion: baseline {formatDate(position.completion.baseline)}, forecast {formatDate(position.completion.forecast)}

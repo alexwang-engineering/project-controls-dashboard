@@ -496,6 +496,8 @@ h2 {
 
 .page-stack {
   display: grid;
+  /* minmax(0, …) so one wide table cannot make the whole page wider than the screen */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.15rem;
 }
 
@@ -1460,6 +1462,9 @@ h2 {
 }
 
 .table-scroll {
+  /* contains absolutely positioned screen-reader text in table headers, which
+     would otherwise escape the scroll box and widen the page */
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
