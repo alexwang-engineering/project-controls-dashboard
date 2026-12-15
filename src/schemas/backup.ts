@@ -12,6 +12,8 @@ import {
 import { managementRegisterSnapshotSchema } from "./managementRegisters";
 import { positionAssessmentRecordSchema } from "../domain/positionAssessment";
 import { earlyWarningRegisterRecordSchema } from "../domain/earlyWarnings";
+import { varianceAnalysisRecordSchema } from "../domain/varianceAnalysis";
+import type { WeeklyReportPublicationRecord } from "../domain/reports/reportPublication";
 
 export const BACKUP_FORMAT = "project-controls-dashboard" as const;
 export const BACKUP_FORMAT_VERSION = 2 as const;
@@ -162,6 +164,32 @@ const projectConfigurationSchema = z
   })
   .transform((value) => value as unknown as ProjectConfigurationInput);
 
+/**
+ * Published report revisions carry a full report snapshot. The envelope checks
+ * the identity fields here; BackupRepository then re-runs the same
+ * source-fingerprint and publication-integrity check the report page uses.
+ */
+const reportPublicationRecordSchema = z
+  .object({
+    recordId: z.string().min(1).max(600),
+    recordType: z.literal("published"),
+    contextKey: z.string().min(1).max(500),
+    projectId: z.string().min(1).max(100),
+    baselineVersion: z.string().min(1).max(100),
+    reportingPeriod: strictIsoDateSchema,
+    sourceImportId: z.string().min(1).max(100),
+    sourceFingerprint: z.string().min(1),
+    report: z.object({ identity: z.object({}).loose() }).loose(),
+    sourceEvidence: z.object({}).loose(),
+    narrative: z.object({}).loose(),
+    revision: z.number().int().positive(),
+    createdAt: z.iso.datetime({ offset: true }),
+    updatedAt: z.iso.datetime({ offset: true }),
+    publishedAt: z.iso.datetime({ offset: true }),
+  })
+  .strict()
+  .transform((value) => value as unknown as WeeklyReportPublicationRecord);
+
 const backupDatasetSchema = z
   .object({
     activeImportId: z.string().min(1).max(100),
@@ -265,6 +293,10 @@ export const backupEnvelopeSchema = z
         // Added with database v7. Optional so backups made before it still restore.
         positionAssessments: z.array(positionAssessmentRecordSchema).max(5_000).default([]),
         earlyWarningRegisters: z.array(earlyWarningRegisterRecordSchema).max(5_000).default([]),
+        // Signed variance analyses and published report revisions. Drafts stay
+        // local working state. Optional so earlier version 2 backups still restore.
+        varianceAnalyses: z.array(varianceAnalysisRecordSchema).max(5_000).default([]),
+        reportPublications: z.array(reportPublicationRecordSchema).max(1_000).default([]),
       })
       .strict(),
   })
@@ -287,6 +319,40 @@ export const backupEnvelopeSchema = z
           code: "custom",
           path: ["applicationRecords", "riskAppetiteHistory", index, "revision"],
           message: "Risk-appetite revisions must be unique and contiguous from revision 1.",
+        });
+      }
+    });
+    const projectId = backup.dataset.manifest.projectId;
+    const evidence = [
+      ["varianceAnalyses", backup.applicationRecords.varianceAnalyses],
+      ["reportPublications", backup.applicationRecords.reportPublications],
+    ] as const;
+    for (const [field, records] of evidence) {
+      const seen = new Set<string>();
+      records.forEach((record, index) => {
+        if (record.projectId !== projectId) {
+          context.addIssue({
+            code: "custom",
+            path: ["applicationRecords", field, index, "projectId"],
+            message: "Governed evidence must match the manifest project.",
+          });
+        }
+        if (seen.has(record.recordId)) {
+          context.addIssue({
+            code: "custom",
+            path: ["applicationRecords", field, index, "recordId"],
+            message: "Governed evidence record IDs must be unique.",
+          });
+        }
+        seen.add(record.recordId);
+      });
+    }
+    backup.applicationRecords.varianceAnalyses.forEach((record, index) => {
+      if (record.recordType !== "signed") {
+        context.addIssue({
+          code: "custom",
+          path: ["applicationRecords", "varianceAnalyses", index, "recordType"],
+          message: "Only signed variance analyses are carried in a backup.",
         });
       }
     });

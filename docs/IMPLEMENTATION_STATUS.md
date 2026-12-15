@@ -75,9 +75,12 @@
 
 ## Known limitations
 
-- Backup version 2 includes the current milestone/risk/change snapshot and
-  appetite history, but not older register revisions, variance analyses, report
-  publications or the full multi-generation baseline evidence ledger.
+- Backup version 2 includes the current milestone/risk/change snapshot,
+  appetite history, signed variance-analysis revisions and published report
+  revisions, but not older register revisions, drafts or the full
+  multi-generation baseline evidence ledger. A published report's narrative is
+  outside its source fingerprint, so restore cannot detect a hand-edited
+  narrative in a backup file.
 - Milestone dependency evidence deliberately does not claim CPM or
   critical-path status because total float and working-time definitions are not
   imported. Baseline finish reconciliation currently treats entered
@@ -87,10 +90,9 @@
 - Weekly reporting now persists editable source-bound drafts and append-only
   publications; both the UI and OS print path limit report output to a selected
   stored revision. Four-page full-ASTER Chromium and practical Firefox PDFs are
-  approved, while the full-ASTER WKWebView repetition remains. Report records
-  and variance analysis remain outside governed-project JSON backups; the
-  current management-register snapshot and authorised appetite history are
-  included. Variance sign-off is not yet linked to approved baseline revisions.
+  approved, while the full-ASTER WKWebView repetition remains. Signed variance
+  analyses and published report revisions are carried in governed-project JSON
+  backups and restored append-only; drafts are not. Variance sign-off is not yet linked to approved baseline revisions.
 - Automated browser QA covers the input-first, controlled-import and imported-
   milestone journeys and automatically detectable WCAG A/AA issues in Chromium,
   Firefox and WebKit, plus 320/390 px layout and target checks. Automated scans
@@ -98,8 +100,8 @@
   keyboard, file-recovery, register create/edit/error-recovery and controlled-
   publication print check, but actual VoiceOver announcements still require
   manual release inspection; the native preview must also be repeated with full
-  ASTER. Variance-analysis and report-publication records remain outside the
-  governed-project JSON backup.
+  ASTER. Variance-analysis and report drafts remain outside the governed-project
+  JSON backup.
 - The web entry point enforces CSP from a meta policy and the packaged native
   server adds header-only controls such as `frame-ancestors`. Runtime chart
   layout still requires CSP `style-src 'unsafe-inline'`; script evaluation is

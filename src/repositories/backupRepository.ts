@@ -24,6 +24,13 @@ import {
 } from "./importRepository";
 import { ManagementRegisterRepository } from "./managementRegisterRepository";
 import { RiskAppetiteRepository } from "./riskAppetiteRepository";
+import {
+  assertStoredRecord as assertStoredReportRecord,
+  publishedRecordId,
+} from "./reportPublicationRepository";
+import { signedRecordId } from "./varianceAnalysisRepository";
+import type { VarianceAnalysisRecord } from "../domain/varianceAnalysis";
+import type { WeeklyReportPublicationRecord } from "../domain/reports/reportPublication";
 
 const backupSource = <Value>(
   values: readonly Value[],
@@ -82,6 +89,84 @@ const validateBackupDomain = (backup: BackupEnvelope) => {
   return { activities, performance, issues };
 };
 
+/** Key order does not matter when comparing a backed-up record with a local one. */
+const canonicalJson = (value: unknown): string =>
+  JSON.stringify(value, (_key, entry: unknown) =>
+    entry !== null && typeof entry === "object" && !Array.isArray(entry)
+      ? Object.fromEntries(
+          Object.entries(entry as Record<string, unknown>).sort(([left], [right]) =>
+            left < right ? -1 : left > right ? 1 : 0,
+          ),
+        )
+      : entry,
+  );
+
+const varianceContextKey = (record: VarianceAnalysisRecord) =>
+  [
+    record.projectId,
+    record.baselineVersion,
+    record.scopeType,
+    record.scopeId,
+    record.reportingPeriod,
+  ].join("|");
+
+/**
+ * Checks each governed evidence record the same way the app checks its own
+ * stored records, so a hand-edited backup cannot plant a signed analysis or a
+ * published report that the app itself would refuse to load.
+ */
+const validateGovernedEvidence = (backup: BackupEnvelope) => {
+  for (const record of backup.applicationRecords.varianceAnalyses) {
+    if (
+      record.contextKey !== varianceContextKey(record) ||
+      record.recordId !== signedRecordId(record.contextKey, record.revision ?? 0)
+    ) {
+      throw new BackupValidationError(
+        "Backup variance analysis failed its record-identity check.",
+      );
+    }
+  }
+  for (const record of backup.applicationRecords.reportPublications) {
+    try {
+      assertStoredReportRecord(record);
+    } catch {
+      throw new BackupValidationError(
+        "Backup report publication failed its source-integrity check.",
+      );
+    }
+    if (record.recordId !== publishedRecordId(record.contextKey, record.revision ?? 0)) {
+      throw new BackupValidationError(
+        "Backup report publication failed its record-identity check.",
+      );
+    }
+  }
+};
+
+/**
+ * Governed evidence is append-only. A record that already exists locally must
+ * be identical; anything else would silently rewrite signed history.
+ */
+const missingEvidence = <Evidence extends { recordId: string }>(
+  incoming: readonly Evidence[],
+  local: readonly (Evidence | undefined)[],
+  label: string,
+) => {
+  const missing: Evidence[] = [];
+  incoming.forEach((record, index) => {
+    const existing = local[index];
+    if (existing === undefined) {
+      missing.push(record);
+      return;
+    }
+    if (canonicalJson(existing) !== canonicalJson(record)) {
+      throw new BackupValidationError(
+        `Backup ${label} ${record.recordId} conflicts with the local signed record.`,
+      );
+    }
+  });
+  return missing;
+};
+
 const restoreId = (restoredAt: string) => {
   const timestamp = restoredAt.replace(/\D/g, "").slice(0, 14);
   const suffix = globalThis.crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
@@ -96,6 +181,10 @@ export interface BackupRestorePreview {
   expectedRegisterRevision: number;
   expectedRiskAppetiteRevision: number;
   restoreRiskAppetiteHistory: boolean;
+  /** Signed analyses in the backup that this device does not hold yet. */
+  varianceAnalysesToRestore: readonly VarianceAnalysisRecord[];
+  /** Published report revisions in the backup that this device does not hold yet. */
+  reportPublicationsToRestore: readonly WeeklyReportPublicationRecord[];
 }
 
 export interface BackupLifecycleStatus {
@@ -135,11 +224,20 @@ export class BackupRepository {
       throw new Error("There is no active imported generation to back up.");
     }
     const projectId = dataset.manifest.projectId;
-    const [managementRegister, riskAppetiteHistory, positionAssessments, earlyWarningRegisters] = await Promise.all([
+    const [
+      managementRegister,
+      riskAppetiteHistory,
+      positionAssessments,
+      earlyWarningRegisters,
+      varianceAnalyses,
+      reportPublications,
+    ] = await Promise.all([
       this.managementRegisters.loadCurrent(projectId),
       this.riskAppetite.loadHistory(projectId),
       this.db.positionAssessments.where("projectId").equals(projectId).sortBy("revision"),
       this.db.earlyWarningRegisters.where("projectId").equals(projectId).sortBy("revision"),
+      this.db.varianceAnalyses.where("projectId").equals(projectId).sortBy("recordId"),
+      this.db.reportPublications.where("projectId").equals(projectId).sortBy("recordId"),
     ]);
     return backupEnvelopeSchema.parse({
       format: BACKUP_FORMAT,
@@ -166,6 +264,12 @@ export class BackupRepository {
         riskAppetiteHistory,
         positionAssessments,
         earlyWarningRegisters,
+        varianceAnalyses: varianceAnalyses.filter(
+          ({ recordType }) => recordType === "signed",
+        ),
+        reportPublications: reportPublications.filter(
+          ({ recordType }) => recordType === "published",
+        ),
       },
     });
   }
@@ -182,6 +286,7 @@ export class BackupRepository {
   ): Promise<BackupRestorePreview> {
     const envelope = parseBackupJson(text);
     const validated = validateBackupDomain(envelope);
+    validateGovernedEvidence(envelope);
     const candidateImportId =
       options.restoreImportId ?? restoreId(options.restoredAt);
     const [
@@ -190,6 +295,8 @@ export class BackupRepository {
       existingManifest,
       currentRegister,
       currentRiskAppetiteHistory,
+      localAnalyses,
+      localReports,
     ] =
       await Promise.all([
         this.datasets.getActiveImportId(),
@@ -197,7 +304,23 @@ export class BackupRepository {
         this.db.manifests.get(candidateImportId),
         this.managementRegisters.loadCurrent(envelope.dataset.manifest.projectId),
         this.riskAppetite.loadHistory(envelope.dataset.manifest.projectId),
+        this.db.varianceAnalyses.bulkGet(
+          envelope.applicationRecords.varianceAnalyses.map(({ recordId }) => recordId),
+        ),
+        this.db.reportPublications.bulkGet(
+          envelope.applicationRecords.reportPublications.map(({ recordId }) => recordId),
+        ),
       ]);
+    const varianceAnalysesToRestore = missingEvidence(
+      envelope.applicationRecords.varianceAnalyses,
+      localAnalyses,
+      "variance analysis",
+    );
+    const reportPublicationsToRestore = missingEvidence(
+      envelope.applicationRecords.reportPublications,
+      localReports,
+      "report publication",
+    );
     if (existingManifest !== undefined) {
       throw new BackupValidationError("Restore generation ID already exists.");
     }
@@ -267,6 +390,8 @@ export class BackupRepository {
       restoreRiskAppetiteHistory:
         currentRiskAppetiteHistory.length === 0 &&
         envelope.applicationRecords.riskAppetiteHistory.length > 0,
+      varianceAnalysesToRestore,
+      reportPublicationsToRestore,
     };
   }
 
@@ -287,6 +412,8 @@ export class BackupRepository {
         this.db.riskAppetiteRevisions,
         this.db.positionAssessments,
         this.db.earlyWarningRegisters,
+        this.db.varianceAnalyses,
+        this.db.reportPublications,
       ],
       () =>
         this.imports
@@ -357,6 +484,14 @@ export class BackupRepository {
     }
     if (warned === 0 && earlyWarningRegisters.length > 0) {
       await this.db.earlyWarningRegisters.bulkAdd(earlyWarningRegisters.filter((row) => row.projectId === projectId));
+    }
+    // bulkAdd never overwrites: if a record appeared after the preview, the
+    // key clash aborts the whole restore transaction.
+    if (preview.varianceAnalysesToRestore.length > 0) {
+      await this.db.varianceAnalyses.bulkAdd([...preview.varianceAnalysesToRestore]);
+    }
+    if (preview.reportPublicationsToRestore.length > 0) {
+      await this.db.reportPublications.bulkAdd([...preview.reportPublicationsToRestore]);
     }
   }
 

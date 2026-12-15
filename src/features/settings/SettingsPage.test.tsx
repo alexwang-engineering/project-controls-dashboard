@@ -29,6 +29,8 @@ const envelope = {
   applicationRecords: {
     managementRegister: null,
     riskAppetiteHistory: [],
+    varianceAnalyses: [{ recordId: "SIGNED-1" }, { recordId: "SIGNED-2" }],
+    reportPublications: [{ recordId: "REPORT-1" }],
   },
 } as unknown as BackupEnvelope;
 
@@ -42,6 +44,8 @@ const preview = {
   prepared: { manifest: restoredManifest },
   issues: [],
   createsProjectRegistry: false,
+  varianceAnalysesToRestore: [{ recordId: "SIGNED-2" }],
+  reportPublicationsToRestore: [{ recordId: "REPORT-1" }],
 } as unknown as BackupRestorePreview;
 
 describe("settings and data page", () => {
@@ -130,6 +134,11 @@ describe("settings and data page", () => {
       await screen.findByRole("heading", {
         name: "Validated backup is ready for confirmation",
       }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "2 signed variance analyses · 1 published report revision (1 already on this device)",
+      ),
     ).toBeInTheDocument();
     const commit = screen.getByRole("button", { name: "Commit atomic restore" });
     expect(commit).toBeDisabled();

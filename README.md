@@ -325,12 +325,16 @@ acceptance — as software the tool will not let you bypass.
 
 Backup format version 2 contains the active imported generation, its confirmed
 project registry, the current milestone/risk/change register snapshot and the
-authorised risk-appetite history. Restore commits the dataset and governed
-records in one outer transaction; a stale register or conflicting appetite
-history rolls the whole restore back. Backups do not yet contain older register
-revisions, variance-analysis drafts or signed revisions, weekly-report drafts or
-published revisions, older manifests, checksum-detection history, or the rows
-needed by **Revert to previous**. Keep
+authorised risk-appetite history, plus every signed variance-analysis revision
+and published weekly-report revision for the project. Restore commits the
+dataset and governed records in one outer transaction; a stale register or
+conflicting appetite history rolls the whole restore back. Signed and published
+revisions are append-only: restore adds the ones this device lacks, skips
+identical ones, and refuses the whole backup if a record with the same revision
+differs. Each published report is rechecked against its source fingerprint
+before anything is written. Backups do not contain older register revisions,
+variance-analysis or weekly-report drafts, older manifests, checksum-detection
+history, or the rows needed by **Revert to previous**. Keep
 the original CSV files and local app data when those records are required. The
 backup input limit is 20 MiB; each source CSV remains limited to 5 MiB.
 
