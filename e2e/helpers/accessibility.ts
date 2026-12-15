@@ -25,7 +25,12 @@ export async function expectNoAutomatedWcagViolations(
   page: Page,
   state: string,
 ) {
-  const result = await new AxeBuilder({ page }).withTags([...wcagTags]).analyze();
+  // label-content-name-mismatch checks WCAG 2.5.3 (Label in Name, level A)
+  // but axe ships it as experimental, so tags alone leave it switched off.
+  const result = await new AxeBuilder({ page })
+    .withTags([...wcagTags])
+    .options({ rules: { "label-content-name-mismatch": { enabled: true } } })
+    .analyze();
   const readableViolations = result.violations.map((violation) => ({
     id: violation.id,
     impact: violation.impact,
