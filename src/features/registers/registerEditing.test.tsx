@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useProjectStore } from "../../app/store";
 import { demoSnapshot } from "../../data/demo";
 import { MilestonesPage } from "../milestones/MilestonesPage";
+import { ChangesPage } from "../changes/ChangesPage";
 import { RisksPage } from "../risks/RisksPage";
 
 describe("everyday register use", () => {
@@ -139,5 +140,24 @@ describe("everyday register use", () => {
     expect(screen.getByRole("row", { name: /Late crane/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByText("2 of 2 risks shown")).toBeInTheDocument();
+  });
+
+  it("finds a change by words and by status", async () => {
+    const user = userEvent.setup();
+    const change = demoSnapshot.changes[0]!;
+    useProjectStore.setState({
+      changes: [
+        { ...change, id: "CR-1", title: "Thicker slab", status: "draft" },
+        { ...change, id: "CR-2", title: "Second lift", status: "submitted" },
+      ],
+    });
+    render(<ChangesPage />);
+    await user.type(screen.getByLabelText("Find a change"), "slab");
+    expect(screen.getByText("1 of 2 shown")).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Status"), "submitted");
+    expect(screen.getByText("No change requests match this search.")).toBeInTheDocument();
+    await user.clear(screen.getByLabelText("Find a change"));
+    expect(screen.getByText("1 of 2 shown")).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Second lift/ })).toBeInTheDocument();
   });
 });

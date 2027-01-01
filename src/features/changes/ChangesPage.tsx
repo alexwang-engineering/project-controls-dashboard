@@ -85,6 +85,8 @@ export function ChangesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [formStatus, setFormStatus] = useState<ChangeStatus>("draft");
   const [formError, setFormError] = useState("");
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<ChangeStatus | "all">("all");
 
   const scopedChanges = changes.filter(
     (change) =>
@@ -103,6 +105,14 @@ export function ChangesPage() {
   const approvedCost = approvedNotIncorporated.reduce(
     (sum, change) => sum + change.costImpact,
     0,
+  );
+  const shownChanges = scopedChanges.filter(
+    (change) =>
+      (status === "all" || change.status === status) &&
+      [change.id, change.title, change.wbsId, change.requester, change.reason, change.decisionAuthority]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
   );
   const editorOpen = isAdding || editing !== undefined;
   const allowedStatuses = allowedChangeStatuses(editing?.status);
@@ -522,8 +532,15 @@ export function ChangesPage() {
             <h2 id="change-register-title">Change requests</h2>
             <p className="panel__description">Status options are constrained by the workflow; completed transitions retain immutable decision evidence.</p>
           </div>
-          <RegisterDownload fileName="change-requests.csv" columns={changeColumns} records={scopedChanges} />
         </div>
+        {scopedChanges.length > 0 ? (
+          <div className="filter-bar register-filter">
+            <label>Find a change<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Words or ID" /></label>
+            <label>Status<select value={status} onChange={(event) => setStatus(event.target.value as ChangeStatus | "all")}><option value="all">All statuses</option>{(Object.keys(changeTone) as ChangeStatus[]).map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}</select></label>
+            <p aria-live="polite">{shownChanges.length} of {scopedChanges.length} shown</p>
+            <RegisterDownload fileName="change-requests.csv" columns={changeColumns} records={shownChanges} />
+          </div>
+        ) : null}
         {changes.length === 0 ? (
           <div className="register-empty">
             <strong>No change requests have been entered.</strong>
@@ -533,6 +550,11 @@ export function ChangesPage() {
           <div className="register-empty">
             <strong>No change requests match the global scope.</strong>
             <span>Clear the work-package scope or add a request for {selectedWorkPackage}.</span>
+          </div>
+        ) : shownChanges.length === 0 ? (
+          <div className="register-empty">
+            <strong>No change requests match this search.</strong>
+            <span>Use other words or show all statuses.</span>
           </div>
         ) : (
           <TableScroll label="Scoped project change-request register">
@@ -551,7 +573,7 @@ export function ChangesPage() {
                 </tr>
               </thead>
               <tbody>
-                {scopedChanges.map((change) => (
+                {shownChanges.map((change) => (
                   <tr key={change.id}>
                     <th scope="row">
                       <span className="table-primary">{change.title}</span>
