@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useProjectStore } from "../../app/store";
+import { useUnsavedWarning } from "../../app/useUnsavedWarning";
 import { useProjectPerformance } from "../../app/useProjectPerformance";
 import { PageGuide } from "../../components/PageGuide";
 import { PageHeader } from "../../components/PageHeader";
@@ -233,6 +234,8 @@ function ReportWorkspace({
   const [publicationConfirmed, setPublicationConfirmed] = useState(false);
   const [publicationMessage, setPublicationMessage] = useState("");
   const [publicationBusy, setPublicationBusy] = useState(false);
+  const [narrativeEdited, setNarrativeEdited] = useState(false);
+  useUnsavedWarning(narrativeEdited);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -333,6 +336,7 @@ function ReportWorkspace({
 
   const updateNarrative = (field: keyof WeeklyReportNarrative, value: string) => {
     setNarrative((current) => ({ ...current, [field]: value }));
+    setNarrativeEdited(true);
     setPublicationConfirmed(false);
     setPublicationMessage("");
   };
@@ -349,6 +353,7 @@ function ReportWorkspace({
       .then((saved) => {
         setPublicationState((current) => ({ ...current, currentDraft: saved }));
         setNarrative(saved.narrative);
+        setNarrativeEdited(false);
         setPublicationConfirmed(false);
         setPublicationMessage("Draft saved against the current source fingerprint.");
       })

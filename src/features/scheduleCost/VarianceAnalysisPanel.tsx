@@ -7,6 +7,7 @@ import {
   type VarianceAnalysisDetails,
   type VarianceAnalysisRecord,
 } from "../../domain/varianceAnalysis";
+import { useUnsavedWarning } from "../../app/useUnsavedWarning";
 import { getBrowserRepositories } from "../../repositories/browserRepositories";
 import {
   VarianceAnalysisRepository,
@@ -121,6 +122,10 @@ export function VarianceAnalysisPanel({
     savedDraft === undefined ||
     savedDraft.factFingerprint !== context.factFingerprint ||
     JSON.stringify(savedDetails) !== JSON.stringify(details);
+  useUnsavedWarning(
+    busy === "idle" &&
+      JSON.stringify(details) !== JSON.stringify(savedDetails ?? emptyVarianceAnalysisDetails),
+  );
   const canSign =
     context.breachedMetrics.length > 0 &&
     validation.success &&

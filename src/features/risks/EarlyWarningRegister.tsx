@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { useEffect, useState, type FormEvent } from "react";
 import { usePositionStore } from "../../app/positionStore";
+import { useUnsavedWarning } from "../../app/useUnsavedWarning";
 import { useProjectPerformance } from "../../app/useProjectPerformance";
 import {
   describeEffects,
@@ -45,6 +46,7 @@ export function EarlyWarningRegister() {
   const open = draft
     .filter((w) => w.status === "open")
     .sort((a, b) => a.actionDue.localeCompare(b.actionDue));
+  useUnsavedWarning(changed || (adding && JSON.stringify(form) !== JSON.stringify(empty) && editingId === undefined));
   const removed = draft.filter((w) => w.status === "removed");
 
   const closeForm = () => {

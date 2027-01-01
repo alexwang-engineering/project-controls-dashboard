@@ -39,3 +39,16 @@ test("never asks for an import while the saved project is still opening", async 
     expect(await page.evaluate(() => (window as unknown as { askedForImport?: boolean }).askedForImport)).toBeUndefined();
   }
 });
+
+test("asks before an edited report narrative is left unsaved", async ({ page }) => {
+  await importControlledProject(page);
+  await page.getByRole("link", { name: "Weekly report", exact: true }).click();
+  await page.getByLabel("Report author").fill("Controls lead");
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await page.getByRole("link", { name: "Key dates", exact: true }).click();
+  await expect(page.getByLabel("Report author")).toHaveValue("Controls lead");
+  await page.getByRole("button", { name: "Save current draft" }).click();
+  await expect(page.getByText(/Draft saved/)).toBeVisible();
+  await page.getByRole("link", { name: "Key dates", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Key dates", level: 1 })).toBeVisible();
+});
