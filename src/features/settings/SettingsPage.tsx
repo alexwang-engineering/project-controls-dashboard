@@ -246,6 +246,14 @@ export function SettingsPage({
   const lifecycle = snapshot?.lifecycle;
   const storage = snapshot?.storage;
   const isBusy = busyAction !== "idle";
+  const protectedAt = [lifecycle?.lastBackupAt, lifecycle?.lastRestoreAt]
+    .filter((time) => time !== undefined)
+    .sort()
+    .at(-1);
+  const backupNeeded =
+    lifecycle?.activeImportId !== undefined &&
+    lifecycle.lastChangeAt !== undefined &&
+    (protectedAt === undefined || lifecycle.lastChangeAt > protectedAt);
 
   return (
     <div className="page-stack">
@@ -274,6 +282,13 @@ export function SettingsPage({
       {error ? <div className="import-error" role="alert"><strong>Data operation could not continue.</strong><span>{error}</span></div> : null}
       {message ? <div className="settings-success" role="status"><CheckCircle2 size={18} aria-hidden="true" /><span>{message}</span></div> : null}
 
+      {backupNeeded ? (
+        <aside className="control-note" aria-label="Backup reminder">
+          <strong>{lifecycle?.lastBackupAt === undefined ? "This project has never been backed up" : "There are changes since the last backup"}</strong>
+          <p>Last change {formatTimestamp(lifecycle?.lastChangeAt)}. This project is stored on this device only: download a backup to keep a copy.</p>
+        </aside>
+      ) : null}
+
       <section className="settings-health-grid" aria-label="Local storage health">
         <article className="panel settings-health-card">
           <HardDrive size={21} aria-hidden="true" />
@@ -291,7 +306,7 @@ export function SettingsPage({
           <Database size={21} aria-hidden="true" />
           <span>Active generation</span>
           <strong>{lifecycle?.activeImportId ?? "No active import"}</strong>
-          <small>{lifecycle === undefined ? "Loading…" : `${lifecycle.activityCount} activities · ${lifecycle.performanceCount} performance rows`}</small>
+          <small>{lifecycle === undefined ? "Loading…" : `${plural(lifecycle.activityCount, "activity", "activities")} · ${plural(lifecycle.performanceCount, "performance row", "performance rows")}`}</small>
         </article>
         <article className="panel settings-health-card">
           <Archive size={21} aria-hidden="true" />
@@ -321,7 +336,7 @@ export function SettingsPage({
       <section className="settings-action-grid">
         <article className="panel settings-action" aria-labelledby="backup-title">
           <div className="settings-action__icon"><Download size={22} aria-hidden="true" /></div>
-          <div><p className="eyebrow">Protect current data</p><h2 id="backup-title">Download versioned backup</h2><p>Exports the active schedule, performance rows, manifest, confirmed project registry, current management registers and authorised risk-appetite history. Older register revisions, variance analyses and report publications remain local-only.</p></div>
+          <div><p className="eyebrow">Protect current data</p><h2 id="backup-title">Download versioned backup</h2><p>Exports the active schedule, performance rows, manifest, confirmed project registry, current management registers, authorised risk-appetite history, delivery confidence assessments, early warning registers, signed variance analyses and published reports. Older register revisions and unsigned drafts stay on this device only.</p></div>
           <button className="button button--primary" type="button" onClick={createBackup} disabled={isBusy || lifecycle?.activeImportId === undefined}>
             {busyAction === "backup" ? <LoaderCircle aria-hidden="true" className="spin" size={17} /> : <Download size={17} aria-hidden="true" />} Download JSON backup
           </button>
@@ -339,7 +354,7 @@ export function SettingsPage({
 
       {preview ? (
         <section className="panel restore-preview" aria-labelledby="restore-preview-title">
-          <div className="panel__header"><div><p className="eyebrow">Restore preview</p><h2 id="restore-preview-title">Validated backup is ready for confirmation</h2><p className="panel__description">Source generation {preview.envelope.dataset.activeImportId}; restore generation {preview.prepared.manifest.importId}.</p></div><span className="delivery-state">{preview.issues.filter((issue) => issue.severity === "warning").length} warnings</span></div>
+          <div className="panel__header"><div><p className="eyebrow">Restore preview</p><h2 id="restore-preview-title">Validated backup is ready for confirmation</h2><p className="panel__description">Source generation {preview.envelope.dataset.activeImportId}; restore generation {preview.prepared.manifest.importId}.</p></div><span className="delivery-state">{preview.issues.filter((issue) => issue.severity === "warning").length} {preview.issues.filter((issue) => issue.severity === "warning").length === 1 ? "warning" : "warnings"}</span></div>
           <dl className="settings-meta-grid">
             <div><dt>Project</dt><dd>{preview.envelope.dataset.manifest.projectId}</dd></div>
             <div><dt>Baseline</dt><dd>{preview.envelope.dataset.manifest.baselineVersion}</dd></div>
@@ -347,6 +362,9 @@ export function SettingsPage({
             <div><dt>Accepted rows</dt><dd>{preview.envelope.dataset.manifest.totals.acceptedRows}</dd></div>
             <div><dt>Management records</dt><dd>{preview.envelope.applicationRecords.managementRegister === null ? "No register snapshot" : `${preview.envelope.applicationRecords.managementRegister.snapshot.milestones.length} milestones · ${preview.envelope.applicationRecords.managementRegister.snapshot.risks.length} risks · ${preview.envelope.applicationRecords.managementRegister.snapshot.changes.length} changes`}</dd></div>
             <div><dt>Risk appetite</dt><dd>{preview.envelope.applicationRecords.riskAppetiteHistory.length} authorised revision{preview.envelope.applicationRecords.riskAppetiteHistory.length === 1 ? "" : "s"}</dd></div>
+            <div><dt>Delivery confidence assessments</dt><dd>{preview.envelope.applicationRecords.positionAssessments?.length || "None in this backup"}</dd></div>
+            <div><dt>Early warnings</dt><dd>{preview.envelope.applicationRecords.earlyWarningRegisters?.length ? plural(preview.envelope.applicationRecords.earlyWarningRegisters.reduce((latest, row) => (row.revision > latest.revision ? row : latest)).warnings.length, "warning", "warnings") : "None in this backup"}</dd></div>
+            <div><dt>Backup made</dt><dd>{formatTimestamp(preview.envelope.exportedAt)}</dd></div>
             <div><dt>Signed evidence</dt><dd>{signedEvidenceSummary(preview)}</dd></div>
           </dl>
           <label className="confirmation-check"><input type="checkbox" checked={restoreConfirmed} onChange={(event) => setRestoreConfirmed(event.target.checked)} /><span>I understand this will create and activate a new immutable generation; the current generation remains in history.</span></label>
@@ -355,7 +373,7 @@ export function SettingsPage({
       ) : null}
 
       <section className="panel settings-danger" aria-labelledby="reset-title">
-        <div><p className="eyebrow">Destructive control</p><h2 id="reset-title">Reset all local data</h2><p>Removes every local row generation, manifest, project registry, management-register revision, risk-appetite revision, variance-analysis revision, report publication and lifecycle timestamp from this app's local storage. Backup version 2 protects the active generation, current register snapshot and appetite history, but not older register revisions, variance analyses or report publications.</p></div>
+        <div><p className="eyebrow">Destructive control</p><h2 id="reset-title">Reset all local data</h2><p>Removes every local row generation, manifest, project registry, management-register revision, risk-appetite revision, variance-analysis revision, report publication and lifecycle timestamp from this app's local storage. A downloaded backup brings back the active data, current registers, appetite history, assessments, early warnings, signed analyses and published reports, but not older register revisions or unsigned drafts.</p></div>
         <label className="confirmation-check"><input type="checkbox" checked={resetConfirmed} onChange={(event) => setResetConfirmed(event.target.checked)} /><span>I understand this action removes all local project-control data.</span></label>
         <button className="button button--danger" type="button" disabled={isBusy || !resetConfirmed} onClick={reset}><Trash2 size={17} aria-hidden="true" /> Reset local data</button>
       </section>

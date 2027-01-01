@@ -43,6 +43,38 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   page that cannot be drawn are explained instead of left blank.
 - No page asks for an import while the saved project is still opening.
 - No "-£0", and work exactly on plan is described as such.
+- New records get the next free number, and forms offer the project's own work
+  packages.
+- Key dates are listed in date order, and overdue early warning actions come
+  first.
+- An early warning can be revised, and one removed by mistake can be put back
+  before the register is issued.
+- The weekly position keeps coming key dates in view, says how many rows it does
+  not show, and lists earlier delivery confidence assessments.
+- Counts of one are written in the singular, and the page says correctly what a
+  backup contains.
+- Forms, drafts and the weekly report ask before typed changes are lost.
+- The risk, key date and change registers can be downloaded as CSV, and a risk
+  can be found by any word in its record.
+- A corrected CSV file can be chosen again under the same name, and a finished
+  import leads on to the weekly position.
+- Each decision on the weekly position opens the page behind it and is marked
+  when overdue; the report says what is missing before it can be published and
+  writes statuses in plain words.
+- The unused chart library was removed, which also removes its known
+  vulnerability; the test-only parse5 was updated for the same reason.
+- Settings says when there are changes that no backup contains, and a restore
+  preview lists assessments and early warnings.
+- Change requests and key dates can be searched; overdue treatments and
+  decisions are marked in the tables.
+- Escape closes a register form, asking first when something was typed.
+- An index printed as 1.000 is no longer marked adverse, and the key date chart
+  stays readable on a phone.
+- Forms offer owners and categories already used, and an empty register leads
+  back to the whole project.
+- Early warnings can be downloaded as CSV, a failed save is shown as an error,
+  and overdue recovery actions are marked.
+- The weekly position can be copied as text for a message.
 - Failed GitHub Pages deployments are retried once after 60 seconds (#25).
 
 ### Security

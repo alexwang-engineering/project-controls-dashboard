@@ -213,3 +213,17 @@ h1, h2, h3 { font-family: var(--serif); letter-spacing: -0.01em; color: var(--in
 .register-editor { scroll-margin-top: 16px; }
 .shell__notice { margin: 20px 40px 0; }
 @media (max-width: 900px) { .shell__notice { margin: 12px 16px 0; } }
+.register-form-field { display: grid; gap: 4px; align-content: start; }
+.dca__history summary { cursor: pointer; padding: 4px 0; min-height: 24px; color: var(--navy-800); text-decoration: underline; text-underline-offset: 0.18em; width: max-content; }
+.dca__history ol { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; }
+.filter-bar input[type="search"] { width: 100%; min-height: 44px; padding: 0.5rem 0.72rem; border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
+.risk-filter-grid label:first-child { grid-column: 1 / -1; }
+.import-receipt__actions { display: grid; gap: 8px; }
+.decisions__text { color: inherit; text-underline-offset: 0.18em; text-decoration-color: var(--border-strong); }
+.decisions__text:hover { text-decoration-color: currentColor; }
+.decisions__due.is-out { color: var(--adverse); }
+.register-filter { margin: 0 0 12px; }
+.register-filter label { display: grid; gap: 0.3rem; margin: 0; flex: 0 1 260px; }
+.register-filter select { width: 100%; }
+.table-secondary.is-out { color: var(--adverse); font-weight: 600; }
+.slip-chart svg { min-width: 680px; }

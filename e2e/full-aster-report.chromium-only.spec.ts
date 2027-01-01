@@ -29,6 +29,7 @@ test("publishes and renders the full ASTER weekly report to A4", async ({
   await expect(
     page.getByRole("region", { name: "Milestone exceptions" }),
   ).toContainText("3 exceptions");
+  await expect(page.locator(".report-document")).not.toContainText(/forecast-late|not-tested|partly-effective|within-tolerance/);
 
   await page.getByLabel("Report author").fill("Alex Wang");
   await page.getByRole("button", { name: "Save current draft" }).click();

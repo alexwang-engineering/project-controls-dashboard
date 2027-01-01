@@ -26,7 +26,7 @@ test("turns an imported schedule milestone into a controlled exception record", 
     page.getByRole("heading", { name: "Key dates", level: 1 }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Add 1 imported milestones" })
+    .getByRole("button", { name: "Add 1 imported milestone" })
     .click();
 
   const row = page.getByRole("row", { name: /Commissioning gate/ });

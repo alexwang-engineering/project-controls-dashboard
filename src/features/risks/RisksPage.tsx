@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useProjectStore } from "../../app/store";
@@ -26,7 +27,12 @@ import type {
   RiskRating,
 } from "../../domain/types";
 import { formatDate } from "../../utils/format";
+import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
+import { KnownValuesField } from "../registers/KnownValuesField";
+import { ShowWholeProject } from "../registers/ShowWholeProject";
+import { WorkPackageField } from "../registers/WorkPackageField";
+import { nextRegisterId } from "../registers/nextRegisterId";
 import { RiskHeatmap, type RiskHeatmapCell } from "./RiskHeatmap";
 import { TableScroll } from "../../components/TableScroll";
 
@@ -67,6 +73,48 @@ const exceptionText = (
     : []),
 ];
 
+const riskColumns: readonly (readonly [string, keyof Risk])[] = [
+  ["Risk ID", "id"],
+  ["Title", "title"],
+  ["Work package", "wbsId"],
+  ["Owner", "owner"],
+  ["Category", "category"],
+  ["Status", "status"],
+  ["Objective", "objective"],
+  ["Condition", "condition"],
+  ["Possible event", "event"],
+  ["Consequence", "consequence"],
+  ["Inherent probability", "inherentProbability"],
+  ["Inherent impact", "inherentImpact"],
+  ["Residual probability", "residualProbability"],
+  ["Residual impact", "residualImpact"],
+  ["Residual score", "residualScore"],
+  ["Rating", "rating"],
+  ["Treatment", "treatment"],
+  ["Treatment due", "treatmentDue"],
+  ["Review date", "reviewDate"],
+  ["Trigger", "triggerDescription"],
+  ["Trigger status", "triggerStatus"],
+  ["Control", "controlDescription"],
+  ["Control owner", "controlOwner"],
+  ["Control effectiveness", "controlEffectiveness"],
+  ["Tolerance decision", "disposition"],
+];
+
+const riskText = (risk: Risk) =>
+  [risk.id, risk.title, risk.owner, risk.wbsId, risk.category, risk.condition, risk.event, risk.consequence, risk.treatment]
+    .join(" ")
+    .toLowerCase();
+
+const persistenceLabel = {
+  idle: "no project open",
+  loading: "opening",
+  saving: "saving",
+  saved: "saved on this device",
+  error: "not saved",
+  "load-error": "could not be read",
+} as const;
+
 interface RisksPageProps {
   reportingDateOverride?: string;
 }
@@ -95,6 +143,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [formError, setFormError] = useState("");
   const [basis, setBasis] = useState<RiskExposureBasis>("residual");
+  const [query, setQuery] = useState("");
   const [owner, setOwner] = useState("all");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("active");
@@ -133,6 +182,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
   const filteredBeforeCell = scopeRisks.filter((risk) => {
     const exposure = riskExposure(risk, basis);
     return (
+      riskText(risk).includes(query.trim().toLowerCase()) &&
       (owner === "all" || risk.owner === owner) &&
       (category === "all" || risk.category === category) &&
       (status === "all" || (risk.status ?? "active") === status) &&
@@ -225,7 +275,10 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
     }
   };
 
+  const filtered =
+    query !== "" || owner !== "all" || category !== "all" || status !== "active" || rating !== "all" || selectedCell !== undefined;
   const clearFilters = () => {
+    setQuery("");
     setOwner("all");
     setCategory("all");
     setStatus("active");
@@ -324,7 +377,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
                   name="effectiveFrom"
                   type="date"
                   required
-                  defaultValue={reportingDate || new Date().toISOString().slice(0, 10)}
+                  defaultValue={reportingDate || format(new Date(), "yyyy-MM-dd")}
                 />
               </label>
               <label>
@@ -354,7 +407,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
         {appetiteMessage ? <p className="settings-success" role="status">{appetiteMessage}</p> : null}
         {registerPersistenceError ? <p className="register-form-error" role="alert">{registerPersistenceError}</p> : null}
         <p className="risk-appetite__storage" role="status">
-          Management registers: revision {String(registerRevision)} · {registerPersistenceStatus}
+          Management registers: {registerRevision === 0 ? "nothing saved yet" : `revision ${String(registerRevision)}`} · {persistenceLabel[registerPersistenceStatus]}
         </p>
 
         <details className="change-history risk-appetite__history">
@@ -385,11 +438,11 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
           onCancel={closeEditor}
           onSubmit={save}
         >
-          <label>Risk ID<input name="id" required defaultValue={editing?.id ?? ""} placeholder="R-001" /></label>
+          <label>Risk ID<input name="id" required defaultValue={editing?.id ?? nextRegisterId(risks.map(({ id }) => id), "R-001")} placeholder="R-001" /></label>
           <label>Risk title<input name="title" required defaultValue={editing?.title ?? ""} /></label>
-          <label>Work package ID<input name="wbsId" required defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} placeholder="WP100" /></label>
-          <label>Owner<input name="owner" required defaultValue={editing?.owner ?? ""} /></label>
-          <label>Category<input name="category" required defaultValue={editing?.category ?? ""} /></label>
+          <WorkPackageField defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} />
+          <KnownValuesField label="Owner" name="owner" required values={risks.map((risk) => risk.owner)} defaultValue={editing?.owner ?? ""} />
+          <KnownValuesField label="Category" name="category" required values={risks.map((risk) => risk.category)} defaultValue={editing?.category ?? ""} />
           <label>Status<select name="status" defaultValue={editing?.status ?? "active"}><option value="active">Active</option><option value="closed">Closed</option></select></label>
           <label>Objective threatened<select name="objective" defaultValue={editing?.objective ?? "schedule"}><option value="safety-quality">Safety / quality</option><option value="schedule">Schedule</option><option value="cost">Cost</option><option value="operational-readiness">Operational readiness</option></select></label>
 
@@ -451,12 +504,13 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
           </div>
         </div>
         <div className="filter-bar risk-filter-grid">
+          <label>Find a risk<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Words, owner or ID" /></label>
           <label>Exposure basis<select value={basis} onChange={(event) => { setBasis(event.target.value as RiskExposureBasis); setSelectedCell(undefined); }}><option value="residual">Residual</option><option value="inherent">Inherent</option></select></label>
           <label>Owner filter<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="all">All owners</option>{owners.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
           <label>Category filter<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
           <label>Status filter<select value={status} onChange={(event) => setStatus(event.target.value)}><option value="active">Active</option><option value="closed">Closed</option><option value="all">All statuses</option></select></label>
           <label>Rating filter<select value={rating} onChange={(event) => setRating(event.target.value)}><option value="all">All ratings</option><option value="critical">Critical</option><option value="high">High</option><option value="moderate">Moderate</option><option value="low">Low</option></select></label>
-          <button className="button button--secondary" type="button" onClick={clearFilters}>Clear filters</button>
+          <button className="button button--secondary" type="button" disabled={!filtered} onClick={clearFilters}>Clear filters</button>
           <p aria-live="polite">{filteredRisks.length} of {scopeRisks.length} risks shown</p>
         </div>
       </section>
@@ -491,6 +545,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
               <li key={risk.id}>
                 <strong>{risk.id} · {risk.title}</strong>
                 <span>{exceptionText(risk, flags).join(" · ")}</span>
+                <button className="button button--secondary" type="button" data-leaves-form aria-label={`Review risk ${risk.id}`} onClick={() => { setEditing(risk); setIsAdding(false); setFormError(""); }}>Review</button>
               </li>
             ))}
           </ul>
@@ -504,11 +559,12 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
             <h2 id="risk-register-title">Prioritised risk register</h2>
             <p className="panel__description">Sorted from highest to lowest {basis} score. Select a heatmap cell to focus the list.</p>
           </div>
+          <RegisterDownload fileName="risk-register.csv" columns={riskColumns} records={filteredRisks} />
         </div>
         {risks.length === 0 ? (
           <div className="register-empty"><strong>No risks have been entered.</strong><span>Use Add risk to create and control the first uncertainty.</span></div>
         ) : filteredRisks.length === 0 ? (
-          <div className="register-empty"><strong>No risks match the global scope and current filters.</strong><span>Clear the work-package scope or change a local filter to restore records.</span></div>
+          <div className="register-empty"><strong>No risks match the global scope and current filters.</strong><span>Clear the work-package scope or change a local filter to restore records.</span>{filtered ? <button className="button button--secondary" type="button" onClick={clearFilters}>Show all active risks</button> : null}<ShowWholeProject /></div>
         ) : (
           <TableScroll label="Filtered project risk register">
             <table>
@@ -530,8 +586,8 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
                         <td>{titleCase(riskTrend(risk))}</td>
                         <td><span className={`trigger trigger--${risk.triggerStatus}`}>{titleCase(risk.triggerStatus)}</span><span className="table-secondary">{titleCase(risk.controlEffectiveness)}</span></td>
                         <td>{titleCase(risk.disposition ?? "not-recorded")}</td>
-                        <td>{formatDate(risk.treatmentDue)}</td>
-                        <td><div className="register-row-actions"><button type="button" aria-label={`Edit ${risk.id}`} onClick={() => { setEditing(risk); setIsAdding(false); setFormError(""); }}><Pencil size={15} aria-hidden="true" /></button><button type="button" aria-label={`Delete ${risk.id}`} onClick={() => { if (window.confirm(`Delete risk ${risk.id}?`)) removeRisk(risk.id); }}><Trash2 size={15} aria-hidden="true" /></button></div></td>
+                        <td>{formatDate(risk.treatmentDue)}{riskExceptionFlags(risk, reportingDate, riskAppetite).treatmentOverdue ? <span className="table-secondary is-out">Overdue</span> : null}</td>
+                        <td><div className="register-row-actions"><button type="button" data-leaves-form aria-label={`Edit ${risk.id}`} onClick={() => { setEditing(risk); setIsAdding(false); setFormError(""); }}><Pencil size={15} aria-hidden="true" /></button><button type="button" aria-label={`Delete ${risk.id}`} onClick={() => { if (window.confirm(`Delete risk ${risk.id}?`)) removeRisk(risk.id); }}><Trash2 size={15} aria-hidden="true" /></button></div></td>
                       </tr>
                     );
                   })}

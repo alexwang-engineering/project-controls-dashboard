@@ -19,8 +19,13 @@ import {
   registerErrorSummary,
 } from "../../domain/registers";
 import type { MetricStatus, Milestone, MilestoneStatus } from "../../domain/types";
-import { formatDate } from "../../utils/format";
+import { formatCount, formatDate } from "../../utils/format";
+import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
+import { KnownValuesField } from "../registers/KnownValuesField";
+import { ShowWholeProject } from "../registers/ShowWholeProject";
+import { WorkPackageField } from "../registers/WorkPackageField";
+import { nextRegisterId } from "../registers/nextRegisterId";
 import { TableScroll } from "../../components/TableScroll";
 
 const statusPresentation: Record<
@@ -44,8 +49,27 @@ const dependencyPresentation = {
 
 const signedDays = (days: number) => {
   if (days === 0) return "On baseline";
-  return `${days > 0 ? "+" : ""}${String(days)}${Math.abs(days) === 1 ? " day" : " days"}`;
+  return formatCount(days, "day", true);
 };
+
+const milestoneColumns: readonly (readonly [string, keyof Milestone])[] = [
+  ["Milestone ID", "id"],
+  ["Name", "name"],
+  ["Work package", "wbsId"],
+  ["Owner", "owner"],
+  ["Source activity", "sourceActivityId"],
+  ["Baseline date", "baselineDate"],
+  ["Previous forecast", "previousForecastDate"],
+  ["Current forecast", "forecastDate"],
+  ["Actual date", "actualDate"],
+  ["Status", "status"],
+  ["Cause", "cause"],
+  ["Recovery action", "recoveryAction"],
+  ["Recovery owner", "actionOwner"],
+  ["Recovery due", "actionDueDate"],
+  ["Decision required", "decisionRequired"],
+  ["Commentary", "commentary"],
+];
 
 type MilestoneFilter = "all" | "exceptions" | "next-30";
 
@@ -64,6 +88,7 @@ export function MilestonesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [formError, setFormError] = useState("");
   const [filter, setFilter] = useState<MilestoneFilter>("all");
+  const [query, setQuery] = useState("");
   const [expandedMilestoneId, setExpandedMilestoneId] = useState<string>();
   const derivedMilestones = milestones.map((milestone) => ({
     ...milestone,
@@ -77,6 +102,8 @@ export function MilestonesPage() {
       selectedWorkPackage === "all" || milestone.wbsId === selectedWorkPackage,
   );
   const scopedMilestones = inScope.filter((milestone) => {
+      const words = [milestone.id, milestone.name, milestone.owner, milestone.wbsId, milestone.sourceActivityId].join(" ").toLowerCase();
+      if (!words.includes(query.trim().toLowerCase())) return false;
       if (filter === "exceptions") {
         return isAdverseMilestoneStatus(milestone.status);
       }
@@ -91,7 +118,11 @@ export function MilestonesPage() {
         return days >= 0 && days <= 30;
       }
       return true;
-    });
+    })
+    .sort(
+      (left, right) =>
+        left.baselineDate.localeCompare(right.baselineDate) || left.id.localeCompare(right.id),
+    );
   const completed = inScope.filter((item) => item.actualDate).length;
   const adverse = inScope.filter((item) =>
     isAdverseMilestoneStatus(item.status),
@@ -192,7 +223,7 @@ export function MilestonesPage() {
                 type="button"
                 onClick={synchroniseImportedMilestones}
               >
-                <Network size={17} aria-hidden="true" /> {unmatchedScheduleMilestones.length > 0 ? `Add ${String(unmatchedScheduleMilestones.length)} imported milestones` : `Refresh ${String(scheduleMilestones.length)} linked milestones`}
+                <Network size={17} aria-hidden="true" /> {unmatchedScheduleMilestones.length > 0 ? `Add ${formatCount(unmatchedScheduleMilestones.length, "imported milestone")}` : `Refresh ${formatCount(scheduleMilestones.length, "linked milestone")}`}
               </button>
             ) : null}
             <button
@@ -232,10 +263,10 @@ export function MilestonesPage() {
           onCancel={closeEditor}
           onSubmit={save}
         >
-          <label>Milestone ID<input name="id" required defaultValue={editing?.id ?? ""} placeholder="M-001" /></label>
+          <label>Milestone ID<input name="id" required defaultValue={editing?.id ?? nextRegisterId(milestones.filter(({ id, sourceActivityId }) => id !== sourceActivityId).map(({ id }) => id), "M-001")} placeholder="M-001" /></label>
           <label>Milestone name<input name="name" required defaultValue={editing?.name ?? ""} /></label>
-          <label>Work package ID<input name="wbsId" required defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} placeholder="WP100" /></label>
-          <label>Owner<input name="owner" required defaultValue={editing?.owner ?? ""} /></label>
+          <WorkPackageField defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} />
+          <KnownValuesField label="Owner" name="owner" required values={milestones.map((milestone) => milestone.owner)} defaultValue={editing?.owner ?? ""} />
           <label>Source activity ID (optional)<input name="sourceActivityId" defaultValue={editing?.sourceActivityId ?? ""} placeholder="A-036" /></label>
           <label>Baseline date<input name="baselineDate" type="date" required defaultValue={editing?.baselineDate ?? ""} /></label>
           <label>Previous forecast date<input name="previousForecastDate" type="date" required defaultValue={editing?.previousForecastDate ?? ""} /></label>
@@ -247,7 +278,7 @@ export function MilestonesPage() {
             <div className="register-form-grid register-form-grid--nested">
               <label className="register-form-field--wide">Cause of movement<textarea name="cause" rows={2} defaultValue={editing?.cause ?? ""} /></label>
               <label className="register-form-field--wide">Recovery action<textarea name="recoveryAction" rows={2} defaultValue={editing?.recoveryAction ?? ""} /></label>
-              <label>Recovery owner<input name="actionOwner" defaultValue={editing?.actionOwner ?? ""} /></label>
+              <KnownValuesField label="Recovery owner" name="actionOwner" values={milestones.flatMap((milestone) => [milestone.actionOwner, milestone.owner])} defaultValue={editing?.actionOwner ?? ""} />
               <label>Recovery due date<input name="actionDueDate" type="date" defaultValue={editing?.actionDueDate ?? ""} /></label>
               <label className="register-form-field--wide">Management decision required<textarea name="decisionRequired" rows={2} defaultValue={editing?.decisionRequired ?? ""} /></label>
             </div>
@@ -275,10 +306,17 @@ export function MilestonesPage() {
             ))}
           </div>
         </div>
+        {inScope.length > 0 ? (
+          <div className="filter-bar register-filter">
+            <label>Find a key date<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, owner or ID" /></label>
+            <p aria-live="polite">{scopedMilestones.length} of {inScope.length} shown</p>
+            <RegisterDownload fileName="key-dates.csv" columns={milestoneColumns} records={scopedMilestones} />
+          </div>
+        ) : null}
         {milestones.length === 0 ? (
           <div className="register-empty"><strong>No milestones have been entered.</strong><span>{scheduleMilestones.length > 0 ? "Add the accepted schedule milestones, or create a manual commitment." : "Import schedule data first, then create the controlled commitments."}</span></div>
         ) : scopedMilestones.length === 0 ? (
-          <div className="register-empty"><strong>No milestones match this view.</strong><span>Change the milestone view or clear the global work-package scope.</span></div>
+          <div className="register-empty"><strong>No milestones match this view.</strong><span>Change the search or the milestone view, or clear the global work-package scope.</span><ShowWholeProject /></div>
         ) : (
           <TableScroll label="Scoped project milestone register"><table className="milestone-table"><caption className="sr-only">Scoped project milestone register</caption><thead><tr><th scope="col">Milestone / owner</th><th scope="col">Dates and movement</th><th scope="col">Status</th><th scope="col">Recovery control</th><th scope="col">Logic evidence</th><th scope="col">Actions</th></tr></thead><tbody>
             {scopedMilestones.map((milestone) => {
@@ -297,15 +335,15 @@ export function MilestonesPage() {
                   <th scope="row"><span className="table-primary">{milestone.name}</span><span className="table-secondary">{milestone.id} · {milestone.wbsId}</span><span className="table-secondary">{milestone.owner}</span>{milestone.sourceActivityId && milestone.sourceActivityId !== milestone.id ? <span className="source-reference">Source {milestone.sourceActivityId}</span> : null}</th>
                   <td><span className="table-primary">{formatDate(outcomeDate)} · {signedDays(variance)}</span><span className="table-secondary">Baseline {formatDate(milestone.baselineDate)} · movement {signedDays(movement)}</span></td>
                   <td><StatusPill status={presentation.tone}>{presentation.label}</StatusPill></td>
-                  <td>{missingRecovery.length === 0 ? <span className="control-complete">Complete</span> : <><span className="control-incomplete">{missingRecovery.length} fields missing</span><span className="table-secondary">Publication blocked</span></>}</td>
-                  <td><StatusPill status={logicPresentation.tone}>{logicPresentation.label}</StatusPill><span className="table-secondary">{trace.chain.length} predecessor links</span></td>
-                  <td><div className="register-row-actions"><button type="button" aria-label={`Review dependency and recovery for ${milestone.sourceActivityId ?? milestone.id}`} aria-expanded={expanded} onClick={() => setExpandedMilestoneId(expanded ? undefined : milestone.id)}><Network size={15} aria-hidden="true" /></button><button type="button" aria-label={`Edit ${milestone.id}`} onClick={() => { setEditing(milestone); setIsAdding(false); setFormError(""); }}><Pencil size={15} aria-hidden="true" /></button><button type="button" aria-label={`Delete ${milestone.id}`} onClick={() => { if (window.confirm(`Delete milestone ${milestone.id}?`)) removeMilestone(milestone.id); }}><Trash2 size={15} aria-hidden="true" /></button></div></td>
+                  <td>{missingRecovery.length === 0 ? <><span className="control-complete">Complete</span>{milestone.actionDueDate && !milestone.actualDate && activeReportingDate !== "" && milestone.actionDueDate < activeReportingDate ? <span className="table-secondary is-out">Action overdue since {formatDate(milestone.actionDueDate)}</span> : null}</> : <><span className="control-incomplete">{formatCount(missingRecovery.length, "field")} missing</span><span className="table-secondary">Publication blocked</span></>}</td>
+                  <td><StatusPill status={logicPresentation.tone}>{logicPresentation.label}</StatusPill><span className="table-secondary">{formatCount(trace.chain.length, "predecessor link")}</span></td>
+                  <td><div className="register-row-actions"><button type="button" aria-label={`Review dependency and recovery for ${milestone.sourceActivityId ?? milestone.id}`} aria-expanded={expanded} onClick={() => setExpandedMilestoneId(expanded ? undefined : milestone.id)}><Network size={15} aria-hidden="true" /></button><button type="button" data-leaves-form aria-label={`Edit ${milestone.id}`} onClick={() => { setEditing(milestone); setIsAdding(false); setFormError(""); }}><Pencil size={15} aria-hidden="true" /></button><button type="button" aria-label={`Delete ${milestone.id}`} onClick={() => { if (window.confirm(`Delete milestone ${milestone.id}?`)) removeMilestone(milestone.id); }}><Trash2 size={15} aria-hidden="true" /></button></div></td>
                 </tr>,
                 expanded ? (
                   <tr key={`${milestone.id}-detail`} className="milestone-detail-row"><td colSpan={6}>
                     <div className="milestone-detail-grid">
-                      <section><p className="eyebrow">Predecessor evidence</p><h3>{milestone.sourceActivityId ?? "No source activity linked"}</h3><p className="evidence-limitation">This is dependency evidence only, not a calculated critical path. The app enumerates accepted predecessor links and flags logic concerns without inferring driving logic or float.</p>{trace.chain.length === 0 ? <p>No predecessor chain is available.</p> : <ol className="dependency-chain">{trace.chain.slice(0, 12).map((step, index) => <li key={`${step.activityId}-${String(index)}`}><strong>{step.activityId} · {step.activityName}</strong><span>Depth {step.depth} · {step.type} · {String(step.lagDays)} day lag</span></li>)}</ol>}{trace.chain.length > 12 ? <p>{trace.chain.length - 12} earlier links are not shown in this compact view.</p> : null}{trace.issues.length > 0 ? <ul className="logic-issue-list">{trace.issues.map((issue) => <li key={`${issue.code}-${issue.activityId}`}><strong>{issue.code}</strong> — {issue.message}</li>)}</ul> : null}</section>
-                      <section><p className="eyebrow">Recovery and decision</p><h3>{missingRecovery.length === 0 ? "Control record complete" : "Control record incomplete"}</h3><dl className="control-definition-list"><div><dt>Cause</dt><dd>{milestone.cause ?? "Not recorded"}</dd></div><div><dt>Recovery action</dt><dd>{milestone.recoveryAction ?? "Not recorded"}</dd></div><div><dt>Owner / due</dt><dd>{milestone.actionOwner ? `${milestone.actionOwner} · ${milestone.actionDueDate ? formatDate(milestone.actionDueDate) : "No due date"}` : "Not recorded"}</dd></div><div><dt>Decision required</dt><dd>{milestone.decisionRequired ?? "Not recorded"}</dd></div><div><dt>Last updated</dt><dd>{milestone.updatedAt ? new Date(milestone.updatedAt).toLocaleString("en-GB") : "Legacy record — not recorded"}</dd></div><div><dt>Commentary</dt><dd>{milestone.commentary}</dd></div></dl></section>
+                      <section><p className="eyebrow">Predecessor evidence</p><h3>{milestone.sourceActivityId ?? "No source activity linked"}</h3><p className="evidence-limitation">This is dependency evidence only, not a calculated critical path. The app enumerates accepted predecessor links and flags logic concerns without inferring driving logic or float.</p>{trace.chain.length === 0 ? <p>No predecessor chain is available.</p> : <ol className="dependency-chain">{trace.chain.slice(0, 12).map((step, index) => <li key={`${step.activityId}-${String(index)}`}><strong>{step.activityId} · {step.activityName}</strong><span>Depth {step.depth} · {step.type} · {step.lagDays === 0 ? "no lag" : `${formatCount(step.lagDays, "day")} lag`}</span></li>)}</ol>}{trace.chain.length > 12 ? <p>{formatCount(trace.chain.length - 12, "earlier link")} not shown in this compact view.</p> : null}{trace.issues.length > 0 ? <ul className="logic-issue-list">{trace.issues.map((issue) => <li key={`${issue.code}-${issue.activityId}`}><strong>{issue.code.replaceAll(/[-_]/g, " ").toLowerCase().replace(/^./, (first) => first.toUpperCase())}</strong>: {issue.message}</li>)}</ul> : null}</section>
+                      <section><p className="eyebrow">Recovery and decision</p><h3>{missingRecovery.length === 0 ? "Control record complete" : "Control record incomplete"}</h3><dl className="control-definition-list"><div><dt>Cause</dt><dd>{milestone.cause ?? "Not recorded"}</dd></div><div><dt>Recovery action</dt><dd>{milestone.recoveryAction ?? "Not recorded"}</dd></div><div><dt>Owner / due</dt><dd>{milestone.actionOwner ? `${milestone.actionOwner} · ${milestone.actionDueDate ? formatDate(milestone.actionDueDate) : "No due date"}` : "Not recorded"}</dd></div><div><dt>Decision required</dt><dd>{milestone.decisionRequired ?? "Not recorded"}</dd></div><div><dt>Last updated</dt><dd>{milestone.updatedAt ? new Date(milestone.updatedAt).toLocaleString("en-GB") : "Not recorded"}</dd></div><div><dt>Commentary</dt><dd>{milestone.commentary}</dd></div></dl></section>
                     </div>
                   </td></tr>
                 ) : null,

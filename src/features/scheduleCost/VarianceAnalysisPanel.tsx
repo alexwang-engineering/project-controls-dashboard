@@ -7,6 +7,7 @@ import {
   type VarianceAnalysisDetails,
   type VarianceAnalysisRecord,
 } from "../../domain/varianceAnalysis";
+import { useUnsavedWarning } from "../../app/useUnsavedWarning";
 import { getBrowserRepositories } from "../../repositories/browserRepositories";
 import {
   VarianceAnalysisRepository,
@@ -14,7 +15,7 @@ import {
   type SignOffVarianceAnalysisInput,
   type VarianceAnalysisContextState,
 } from "../../repositories/varianceAnalysisRepository";
-import { formatCurrency, formatDate, formatIndex } from "../../utils/format";
+import { formatCount, formatCurrency, formatDate, formatIndex } from "../../utils/format";
 import { TableScroll } from "../../components/TableScroll";
 
 export interface VarianceAnalysisPanelDependencies {
@@ -53,6 +54,18 @@ const timestamp = (value: string) =>
 const countErrors = (
   errors: Partial<Record<keyof VarianceAnalysisDetails, string>>,
 ) => Object.keys(errors).length;
+
+const workflowLabel: Record<VarianceAnalysisDetails["status"], string> = {
+  open: "Open",
+  monitoring: "Monitoring recovery",
+  closed: "Closed with evidence",
+};
+
+const scenarioLabel = {
+  "budget-rate": "Budget-rate EAC",
+  cpi: "CPI-continuation EAC",
+  composite: "CPI × SPI sensitivity",
+} as const;
 
 export function VarianceAnalysisPanel({
   context,
@@ -115,12 +128,22 @@ export function VarianceAnalysisPanel({
       validateVarianceAnalysisForSignOff(details, context.reportingPeriod),
     [context.reportingPeriod, details],
   );
-  const fieldErrors = validation.success ? {} : validation.fieldErrors;
+  const allErrors: Partial<Record<keyof VarianceAnalysisDetails, string>> =
+    validation.success ? {} : validation.fieldErrors;
+  // A fresh form is not wrong yet: mark an empty field only once a draft has been saved.
+  const fieldErrors: typeof allErrors =
+    savedDraft === undefined
+      ? Object.fromEntries(Object.entries(allErrors).filter(([field]) => details[field as keyof VarianceAnalysisDetails] !== ""))
+      : allErrors;
   const savedDetails = savedDraft?.details;
   const isDirty =
     savedDraft === undefined ||
     savedDraft.factFingerprint !== context.factFingerprint ||
     JSON.stringify(savedDetails) !== JSON.stringify(details);
+  useUnsavedWarning(
+    busy === "idle" &&
+      JSON.stringify(details) !== JSON.stringify(savedDetails ?? emptyVarianceAnalysisDetails),
+  );
   const canSign =
     context.breachedMetrics.length > 0 &&
     validation.success &&
@@ -374,9 +397,9 @@ export function VarianceAnalysisPanel({
                   )
                 }
               >
-                <option value="open">Open</option>
-                <option value="monitoring">Monitoring recovery</option>
-                <option value="closed">Closed with evidence</option>
+                {Object.entries(workflowLabel).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </label>
             <label className="variance-field">
@@ -398,7 +421,7 @@ export function VarianceAnalysisPanel({
                   ? isDirty
                     ? "Complete analysis; save the current facts before sign-off."
                     : "Complete saved draft is ready for immutable sign-off."
-                  : `${String(countErrors(fieldErrors))} required field${countErrors(fieldErrors) === 1 ? "" : "s"} still need attention.`}
+                  : `${formatCount(countErrors(allErrors), "required field")} still ${countErrors(allErrors) === 1 ? "needs" : "need"} attention.`}
               </strong>
               <span>
                 Signing freezes this revision. Later updates create another revision rather than changing history.
@@ -462,8 +485,8 @@ export function VarianceAnalysisPanel({
                         ? "Current generation"
                         : "Earlier generation"}
                     </td>
-                    <td>{record.managementScenario}</td>
-                    <td>{record.details.status}</td>
+                    <td>{scenarioLabel[record.managementScenario]}</td>
+                    <td>{workflowLabel[record.details.status]}</td>
                     <td>
                       <span className="table-primary">{record.details.owner}</span>
                       <span className="table-secondary">{record.details.author}</span>

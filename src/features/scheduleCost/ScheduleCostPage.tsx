@@ -28,6 +28,7 @@ import {
   formatCurrency,
   formatDate,
   formatIndex,
+  isBelowOne,
 } from "../../utils/format";
 import { EacScenarioPanel } from "./EacScenarioPanel";
 import { VarianceAnalysisPanel } from "./VarianceAnalysisPanel";
@@ -205,8 +206,8 @@ function ScheduleCostWorkspace({
             height={320}
           />
           <dl className="perf__kpis">
-            <div><dt>Schedule performance (SPI)</dt><dd className={metrics.spi !== null && metrics.spi < 1 ? "is-out" : ""}>{formatIndex(metrics.spi)}</dd><dd className="perf__note">earned ÷ planned</dd></div>
-            <div><dt>Cost performance (CPI)</dt><dd className={metrics.cpi !== null && metrics.cpi < 1 ? "is-out" : ""}>{formatIndex(metrics.cpi)}</dd><dd className="perf__note">earned ÷ spent</dd></div>
+            <div><dt>Schedule performance (SPI)</dt><dd className={isBelowOne(metrics.spi) ? "is-out" : ""}>{formatIndex(metrics.spi)}</dd><dd className="perf__note">earned ÷ planned</dd></div>
+            <div><dt>Cost performance (CPI)</dt><dd className={isBelowOne(metrics.cpi) ? "is-out" : ""}>{formatIndex(metrics.cpi)}</dd><dd className="perf__note">earned ÷ spent</dd></div>
             <div><dt>Needed from here (TCPI)</dt><dd>{formatIndex(metrics.tcpiBac)}</dd><dd className="perf__note">to finish on budget</dd></div>
             <div><dt>Variance at completion</dt><dd className={metrics.vac < 0 ? "is-out" : ""}>{formatCompactCurrency(metrics.vac)}</dd><dd className="perf__note">budget − forecast</dd></div>
           </dl>
@@ -316,7 +317,8 @@ function WorkPackageMultiples({ snapshot, period, selected }: { snapshot: Projec
     const pv = point?.pv ?? 0, ev = point?.ev ?? 0, ac = point?.ac ?? 0;
     return { wp, pv, ev, ac, spi: pv ? ev / pv : null, cpi: ac ? ev / ac : null };
   });
-  const scale = Math.max(...snapshot.workPackages.map((wp) => wp.bac), 1);
+  // Spending can pass the budget: the scale covers it, so the marks stay in the picture.
+  const scale = Math.max(...rows.flatMap(({ wp, pv, ev, ac }) => [wp.bac, pv, ev, ac]), 1);
   const W = 150;
   return (
     <div className="wp-multiples">
@@ -336,8 +338,8 @@ function WorkPackageMultiples({ snapshot, period, selected }: { snapshot: Projec
                   <line x1={(ac / scale) * W} x2={(ac / scale) * W} y1={13} y2={18} stroke="#22365f" strokeWidth={2} />
                 </svg>
               </td>
-              <td className={spi !== null && spi < 1 ? "is-out" : ""}>{spi === null ? "–" : spi.toFixed(2)}</td>
-              <td className={cpi !== null && cpi < 1 ? "is-out" : ""}>{cpi === null ? "–" : cpi.toFixed(2)}</td>
+              <td className={isBelowOne(spi, 2) ? "is-out" : ""}>{spi === null ? "–" : spi.toFixed(2)}</td>
+              <td className={isBelowOne(cpi, 2) ? "is-out" : ""}>{cpi === null ? "–" : cpi.toFixed(2)}</td>
             </tr>
           ))}
         </tbody>

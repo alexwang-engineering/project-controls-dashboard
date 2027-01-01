@@ -25,11 +25,16 @@ import type {
   MetricStatus,
 } from "../../domain/types";
 import {
+  formatCount,
   formatCompactCurrency,
   formatCurrency,
   formatDate,
 } from "../../utils/format";
+import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
+import { ShowWholeProject } from "../registers/ShowWholeProject";
+import { WorkPackageField } from "../registers/WorkPackageField";
+import { nextRegisterId } from "../registers/nextRegisterId";
 import { TableScroll } from "../../components/TableScroll";
 
 const changeTone: Record<ChangeStatus, MetricStatus> = {
@@ -53,6 +58,26 @@ const decisionStatuses: readonly ChangeStatus[] = [
   "withdrawn",
 ];
 
+const changeColumns: readonly (readonly [string, keyof ChangeRequest])[] = [
+  ["Change ID", "id"],
+  ["Title", "title"],
+  ["Work package", "wbsId"],
+  ["Status", "status"],
+  ["Requester", "requester"],
+  ["Reason", "reason"],
+  ["Scope", "scopeDescription"],
+  ["Cost impact (GBP)", "costImpact"],
+  ["Schedule impact (days)", "scheduleImpactDays"],
+  ["Decision due", "decisionDue"],
+  ["Submitted", "submittedDate"],
+  ["Decision authority", "decisionAuthority"],
+  ["Approver", "approver"],
+  ["Decision date", "decisionDate"],
+  ["Decision rationale", "decisionRationale"],
+  ["Effective date", "effectiveDate"],
+  ["Baseline version", "incorporatedBaselineVersion"],
+];
+
 export function ChangesPage() {
   const { changes, selectedWorkPackage, upsertChange, removeChange } =
     useProjectStore();
@@ -61,6 +86,8 @@ export function ChangesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [formStatus, setFormStatus] = useState<ChangeStatus>("draft");
   const [formError, setFormError] = useState("");
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<ChangeStatus | "all">("all");
 
   const scopedChanges = changes.filter(
     (change) =>
@@ -79,6 +106,14 @@ export function ChangesPage() {
   const approvedCost = approvedNotIncorporated.reduce(
     (sum, change) => sum + change.costImpact,
     0,
+  );
+  const shownChanges = scopedChanges.filter(
+    (change) =>
+      (status === "all" || change.status === status) &&
+      [change.id, change.title, change.wbsId, change.requester, change.reason, change.decisionAuthority]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
   );
   const editorOpen = isAdding || editing !== undefined;
   const allowedStatuses = allowedChangeStatuses(editing?.status);
@@ -214,7 +249,7 @@ export function ChangesPage() {
                   name="id"
                   required
                   readOnly={editing !== undefined}
-                  defaultValue={editing?.id ?? ""}
+                  defaultValue={editing?.id ?? nextRegisterId(changes.map(({ id }) => id), "CR-001")}
                   placeholder="CR-001"
                 />
               </label>
@@ -226,10 +261,7 @@ export function ChangesPage() {
                 Requester
                 <input name="requester" readOnly={requestLocked} defaultValue={editing?.requester ?? ""} />
               </label>
-              <label>
-                Work package ID
-                <input name="wbsId" required readOnly={requestLocked} defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} placeholder="WP100" />
-              </label>
+              <WorkPackageField readOnly={requestLocked} defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} />
               <label className="register-form-field--wide">
                 Reason for change
                 <textarea name="reason" rows={2} readOnly={requestLocked} defaultValue={editing?.reason ?? ""} />
@@ -379,7 +411,7 @@ export function ChangesPage() {
       {approvedNotIncorporated.length > 0 ? (
         <aside className="control-note" aria-labelledby="baseline-warning-title">
           <strong id="baseline-warning-title">Baseline integrity warning</strong>
-          <p>{approvedNotIncorporated.length} approved change{approvedNotIncorporated.length === 1 ? "" : "s"} worth {formatCurrency(approvedCost)} have not been incorporated into a controlled baseline version.</p>
+          <p>{approvedNotIncorporated.length} approved change{approvedNotIncorporated.length === 1 ? "" : "s"} worth {formatCurrency(approvedCost)} {approvedNotIncorporated.length === 1 ? "has" : "have"} not been incorporated into a controlled baseline version.</p>
         </aside>
       ) : null}
 
@@ -420,7 +452,7 @@ export function ChangesPage() {
               <div>
                 <span>Implemented change</span>
                 <strong>{formatCurrency(baselineReconciliation.incorporated.costImpact)}</strong>
-                <small>{baselineReconciliation.incorporated.scheduleImpactDays >= 0 ? "+" : ""}{baselineReconciliation.incorporated.scheduleImpactDays} calendar days</small>
+                <small>{formatCount(baselineReconciliation.incorporated.scheduleImpactDays, "calendar day", true)}</small>
               </div>
               <div>
                 <span>Expected current BAC</span>
@@ -502,6 +534,14 @@ export function ChangesPage() {
             <p className="panel__description">Status options are constrained by the workflow; completed transitions retain immutable decision evidence.</p>
           </div>
         </div>
+        {scopedChanges.length > 0 ? (
+          <div className="filter-bar register-filter">
+            <label>Find a change<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Words or ID" /></label>
+            <label>Status<select value={status} onChange={(event) => setStatus(event.target.value as ChangeStatus | "all")}><option value="all">All statuses</option>{(Object.keys(changeTone) as ChangeStatus[]).map((item) => <option key={item} value={item}>{titleCase(item)}</option>)}</select></label>
+            <p aria-live="polite">{shownChanges.length} of {scopedChanges.length} shown</p>
+            <RegisterDownload fileName="change-requests.csv" columns={changeColumns} records={shownChanges} />
+          </div>
+        ) : null}
         {changes.length === 0 ? (
           <div className="register-empty">
             <strong>No change requests have been entered.</strong>
@@ -511,6 +551,11 @@ export function ChangesPage() {
           <div className="register-empty">
             <strong>No change requests match the global scope.</strong>
             <span>Clear the work-package scope or add a request for {selectedWorkPackage}.</span>
+          <ShowWholeProject /></div>
+        ) : shownChanges.length === 0 ? (
+          <div className="register-empty">
+            <strong>No change requests match this search.</strong>
+            <span>Use other words or show all statuses.</span>
           </div>
         ) : (
           <TableScroll label="Scoped project change-request register">
@@ -529,7 +574,7 @@ export function ChangesPage() {
                 </tr>
               </thead>
               <tbody>
-                {scopedChanges.map((change) => (
+                {shownChanges.map((change) => (
                   <tr key={change.id}>
                     <th scope="row">
                       <span className="table-primary">{change.title}</span>
@@ -537,10 +582,10 @@ export function ChangesPage() {
                     </th>
                     <td><StatusPill status={changeTone[change.status]}>{titleCase(change.status)}</StatusPill></td>
                     <td>{formatCurrency(change.costImpact)}</td>
-                    <td>{change.scheduleImpactDays === 0 ? "No impact" : `${change.scheduleImpactDays > 0 ? "+" : ""}${String(change.scheduleImpactDays)} days`}</td>
+                    <td>{change.scheduleImpactDays === 0 ? "No impact" : formatCount(change.scheduleImpactDays, "day", true)}</td>
                     <td>
                       <span className="table-primary">{change.decisionAuthority ?? "Not assigned"}</span>
-                      <span className="table-secondary">Due {formatDate(change.decisionDue)}</span>
+                      <span className={change.status === "submitted" && performance && change.decisionDue < performance.project.reportingDate ? "table-secondary is-out" : "table-secondary"}>{change.status === "submitted" && performance && change.decisionDue < performance.project.reportingDate ? "Overdue since" : "Due"} {formatDate(change.decisionDue)}</span>
                     </td>
                     <td>{change.incorporatedBaselineVersion ? `Incorporated in ${change.incorporatedBaselineVersion}` : "Not incorporated"}</td>
                     <td>
@@ -562,7 +607,7 @@ export function ChangesPage() {
                     </td>
                     <td>
                       <div className="register-row-actions">
-                        {allowedChangeStatuses(change.status).length > 1 ? <button type="button" aria-label={`Edit ${change.id}`} onClick={() => openEdit(change)}><Pencil size={15} aria-hidden="true" /></button> : null}
+                        {allowedChangeStatuses(change.status).length > 1 ? <button type="button" data-leaves-form aria-label={`Edit ${change.id}`} onClick={() => openEdit(change)}><Pencil size={15} aria-hidden="true" /></button> : null}
                         {canDeleteChange(change) ? <button type="button" aria-label={`Delete ${change.id}`} onClick={() => { if (window.confirm(`Delete change ${change.id}?`)) removeChange(change.id); }}><Trash2 size={15} aria-hidden="true" /></button> : <span className="table-secondary">Controlled record</span>}
                       </div>
                     </td>
