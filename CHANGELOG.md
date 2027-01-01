@@ -70,6 +70,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Escape closes a register form, asking first when something was typed.
 - An index printed as 1.000 is no longer marked adverse, and the key date chart
   stays readable on a phone.
+- Forms offer owners and categories already used, and an empty register leads
+  back to the whole project.
+- Early warnings can be downloaded as CSV, a failed save is shown as an error,
+  and overdue recovery actions are marked.
+- The weekly position can be copied as text for a message.
 - Failed GitHub Pages deployments are retried once after 60 seconds (#25).
 
 ### Security
