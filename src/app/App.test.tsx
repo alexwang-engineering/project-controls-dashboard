@@ -174,6 +174,13 @@ describe("project controls application", () => {
     });
   });
 
+  it("explains an unknown address instead of showing an empty page", async () => {
+    window.history.replaceState({}, "", "/no-such-page");
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the weekly position" })).toHaveAttribute("href", "/");
+  });
+
   it("navigates to the risk register and exposes the heatmap as a table", async () => {
     const user = userEvent.setup();
     render(<App />);

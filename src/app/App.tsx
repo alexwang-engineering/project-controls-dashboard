@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { routerBasename } from "./publicDemo";
+import { NotFoundPage } from "../components/NotFoundPage";
 import { AppShell } from "../components/AppShell";
 import { ActiveDatasetProvider } from "./ActiveDatasetContext";
 
@@ -66,6 +67,7 @@ export function App() {
             <Route path="changes" element={<ChangesPage />} />
             <Route path="report" element={<ReportPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
         </Suspense>
