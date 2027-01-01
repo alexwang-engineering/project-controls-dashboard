@@ -224,4 +224,18 @@ describe("everyday register use", () => {
     const list = document.getElementById(screen.getByLabelText("Owner").getAttribute("list")!)!;
     expect([...list.querySelectorAll("option")].map((option) => option.value)).toEqual(["Ada", "Ben"]);
   });
+
+  it("marks a recovery action that is past its date", () => {
+    const milestone = { ...demoSnapshot.milestones[0]!, actualDate: undefined, baselineDate: "2026-06-01", forecastDate: "2026-07-01", cause: "c", recoveryAction: "r", actionOwner: "o", decisionRequired: "d" };
+    useProjectStore.setState({
+      reportingDate: "2026-06-14",
+      milestones: [
+        { ...milestone, id: "M-1", name: "Roof sealed", actionDueDate: "2026-06-10" },
+        { ...milestone, id: "M-2", name: "Power on", actionDueDate: "2026-06-20" },
+      ],
+    });
+    render(<MilestonesPage />);
+    expect(screen.getByRole("row", { name: /Roof sealed/ })).toHaveTextContent("Action overdue since 10 Jun 2026");
+    expect(screen.getByRole("row", { name: /Power on/ })).not.toHaveTextContent("overdue since");
+  });
 });

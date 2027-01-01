@@ -260,7 +260,7 @@ export function OverviewPage() {
                   <span className="ew-list__id">{w.id}</span>
                   <span>
                     {w.matter}
-                    <small>Could {describeEffects(w.effects)}. {w.owner}: {w.action}, by {formatDate(w.actionDue)}.</small>
+                    <small>Could {describeEffects(w.effects)}. {w.owner}: {w.action}, {w.actionDue < snapshot.project.reportingDate ? "overdue since" : "by"} {formatDate(w.actionDue)}.</small>
                   </span>
                 </li>
               ))}
