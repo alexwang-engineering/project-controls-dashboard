@@ -1,0 +1,31 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { usePositionStore } from "../../app/positionStore";
+import { sampleEarlyWarnings } from "../demo/PublicDemoPanel";
+import { EarlyWarningRegister } from "./EarlyWarningRegister";
+
+const [panels, access] = sampleEarlyWarnings;
+
+describe("early warning register", () => {
+  beforeEach(() => {
+    usePositionStore.setState({
+      projectId: "ASTER",
+      warnings: [
+        { ...panels!, actionDue: "2026-09-30" },
+        { ...access!, actionDue: "2026-01-05" },
+      ],
+      registerRevision: 1,
+      registerIssuedAt: "2026-06-14T09:00:00.000Z",
+    });
+  });
+
+  afterEach(() => cleanup());
+
+  it("puts the most urgent action first and marks it overdue", () => {
+    render(<EarlyWarningRegister />);
+    const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+    expect(rows[0]).toHaveTextContent(access!.id);
+    expect(rows[0]).toHaveTextContent("Overdue");
+    expect(rows[1]).not.toHaveTextContent("Overdue");
+  });
+});

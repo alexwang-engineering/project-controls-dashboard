@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { usePositionStore } from "../../app/positionStore";
+import { useProjectPerformance } from "../../app/useProjectPerformance";
 import {
   describeEffects,
   earlyWarningEffectLabel,
@@ -38,7 +39,10 @@ export function EarlyWarningRegister() {
 
   useEffect(() => setDraft([...warnings]), [warnings]);
   const changed = JSON.stringify(draft) !== JSON.stringify(warnings);
-  const open = draft.filter((w) => w.status === "open");
+  const dataDate = useProjectPerformance().snapshot?.project.reportingDate ?? "";
+  const open = draft
+    .filter((w) => w.status === "open")
+    .sort((a, b) => a.actionDue.localeCompare(b.actionDue));
   const removed = draft.filter((w) => w.status === "removed");
 
   const add = (event: FormEvent) => {
@@ -158,7 +162,7 @@ export function EarlyWarningRegister() {
                 <td><b>{w.id}</b> {w.matter}<small className="muted block">Given by the {w.notifiedBy === "contractor" ? "Contractor" : "Project Manager"} on {formatDate(w.notifiedOn)}{w.keyDate ? `, Key Date: ${w.keyDate}` : ""}</small></td>
                 <td>{describeEffects(w.effects)}</td>
                 <td>{w.action}<small className="muted block">{w.owner}</small></td>
-                <td>{formatDate(w.actionDue)}</td>
+                <td>{formatDate(w.actionDue)}{w.actionDue < dataDate ? <small className="is-out block">Overdue</small> : null}</td>
                 <td><button type="button" className="link-button" onClick={() => remove(w.id)}>Remove</button></td>
               </tr>
             ))}
