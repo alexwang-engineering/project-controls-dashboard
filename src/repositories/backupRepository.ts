@@ -193,6 +193,8 @@ export interface BackupLifecycleStatus {
   lastImportAt?: string;
   lastBackupAt?: string;
   lastRestoreAt?: string;
+  /** When anything a backup would contain was last saved. */
+  lastChangeAt?: string;
   manifestCount: number;
   activityCount: number;
   performanceCount: number;
@@ -504,6 +506,7 @@ export class BackupRepository {
       publishedReportCount,
       managementRegisterRevisionCount,
       riskAppetiteRevisionCount,
+      lastChangeAt,
     ] =
       await Promise.all([
         this.db.meta.toArray(),
@@ -519,6 +522,7 @@ export class BackupRepository {
           ),
         this.db.managementRegisterRevisions.count(),
         this.db.riskAppetiteRevisions.count(),
+        this.lastChangeAt(),
       ]);
     const metaValue = (key: string) =>
       meta.find((record) => record.key === key)?.value;
@@ -535,7 +539,22 @@ export class BackupRepository {
       publishedReportCount,
       managementRegisterRevisionCount,
       riskAppetiteRevisionCount,
+      lastChangeAt,
     };
+  }
+
+  private async lastChangeAt(): Promise<string | undefined> {
+    const times: (string | undefined)[][] = await Promise.all([
+      this.db.manifests.toArray((rows) => rows.map((row) => row.importedAt)),
+      this.db.managementRegisterRevisions.toArray((rows) => rows.map((row) => row.recordedAt)),
+      this.db.riskAppetiteRevisions.toArray((rows) => rows.map((row) => row.recordedAt)),
+      this.db.positionAssessments.toArray((rows) => rows.map((row) => row.recordedAt)),
+      this.db.earlyWarningRegisters.toArray((rows) => rows.map((row) => row.issuedAt)),
+      // Unsigned drafts are not in a backup, so they do not count.
+      this.db.varianceAnalyses.toArray((rows) => rows.map((row) => ("signedAt" in row ? row.signedAt : undefined))),
+      this.db.reportPublications.toArray((rows) => rows.map((row) => ("publishedAt" in row ? row.publishedAt : undefined))),
+    ]);
+    return times.flat().filter((time) => time !== undefined).sort().at(-1);
   }
 
   resetAllLocalData(): Promise<void> {

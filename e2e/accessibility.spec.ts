@@ -72,7 +72,8 @@ test("supports skip navigation, visible keyboard focus and 400 percent equivalen
     await page.keyboard.press("Enter");
     await expect(page.locator("#main-content")).toBeFocused();
 
-    await page.reload();
+    // Not a reload: the address now ends in #main-content, where Tab may start from the main part.
+    await page.goto("/");
     await expect(
       page.getByRole("heading", {
         name: "Import project data to continue",

@@ -17,7 +17,8 @@ import {
   cumulativePerformanceForScope,
   resolveWorkPackageScope,
 } from "../../domain/viewModels/projectPerformance";
-import { buildWeeklyPosition } from "../../domain/viewModels/weeklyPosition";
+import { buildWeeklyPosition, type Decision } from "../../domain/viewModels/weeklyPosition";
+import { positionSummary } from "../../domain/viewModels/positionSummary";
 import { formatCompactCurrency, formatCount, formatDate, formatShortDate } from "../../utils/format";
 import { PublicDemoPanel } from "../demo/PublicDemoPanel";
 import { AssessmentForm } from "./AssessmentForm";
@@ -25,11 +26,19 @@ import { TableScroll } from "../../components/TableScroll";
 
 const idx = (v: number | null | undefined) => (v === null || v === undefined ? "–" : v.toFixed(2));
 
+const decisionPage: Record<Decision["source"], string> = {
+  tolerance: "/schedule-cost",
+  change: "/changes",
+  "key-date": "/milestones",
+  "early-warning": "/risks",
+};
+
 export function OverviewPage() {
   const { selectedWorkPackage, milestones, changes } = useProjectStore();
   const { assessment, assessmentHistory, warnings } = usePositionStore();
   const { snapshot, status, error } = useProjectPerformance();
   const [editing, setEditing] = useState(false);
+  const [copied, setCopied] = useState("");
 
   if (snapshot === undefined) {
     return (
@@ -69,6 +78,17 @@ export function OverviewPage() {
     .sort((a, b) => a.baseline.localeCompare(b.baseline));
   const hiddenDates = position.keyDates.length - shownDates.length;
   const hiddenWarnings = position.openWarnings.length - 4;
+  const copySummary = async () => {
+    const title = scoped ? `${snapshot.project.name}, ${scoped.id} ${scoped.name}` : snapshot.project.name;
+    try {
+      await navigator.clipboard.writeText(
+        positionSummary(title, rating && deliveryConfidenceLabel[rating], position),
+      );
+      setCopied("Copied");
+    } catch {
+      setCopied("This browser did not allow copying");
+    }
+  };
   const lateDates = position.keyDates.filter((d) => !d.actual && d.weeks > 0);
   const tolText = (lo: number, hi: number) => `${lo.toFixed(2)} to ${hi.toFixed(2)}`;
 
@@ -80,6 +100,8 @@ export function OverviewPage() {
           <span>
             {scoped ? `${scoped.id} ${scoped.name}` : snapshot.project.name}, to {formatDate(position.periodEnd)}
           </span>
+          <button type="button" className="link-button no-print" onClick={copySummary}>Copy as text</button>
+          <span aria-live="polite">{copied}</span>
         </div>
 
         <div className="dca" aria-label="Delivery confidence">
@@ -123,7 +145,7 @@ export function OverviewPage() {
             <div className="empty-inline">
               <p>
                 <strong>Not assessed yet.</strong> Delivery confidence is a judgement made on the evidence, so a person
-                records it with a reason. The evidence is on the right.
+                records it with a reason. The evidence is on this page.
               </p>
               <button type="button" className="button button--primary" onClick={() => setEditing(true)}>
                 Record the assessment
@@ -142,9 +164,13 @@ export function OverviewPage() {
             <ul>
               {position.decisions.map((d) => (
                 <li key={d.key}>
-                  <span className="decisions__text">{d.text}</span>
+                  <Link className="decisions__text" to={decisionPage[d.source]}>{d.text}</Link>
                   <span className="decisions__who">{d.who}</span>
-                  <span className="decisions__due">{d.due ? `by ${formatDate(d.due)}` : ""}</span>
+                  {d.due && d.due < snapshot.project.reportingDate ? (
+                    <span className="decisions__due is-out">overdue since {formatDate(d.due)}</span>
+                  ) : (
+                    <span className="decisions__due">{d.due ? `by ${formatDate(d.due)}` : ""}</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -249,7 +275,7 @@ export function OverviewPage() {
                   <span className="ew-list__id">{w.id}</span>
                   <span>
                     {w.matter}
-                    <small>Could {describeEffects(w.effects)}. {w.owner}: {w.action}, by {formatDate(w.actionDue)}.</small>
+                    <small>Could {describeEffects(w.effects)}. {w.owner}: {w.action}, {w.actionDue < snapshot.project.reportingDate ? "overdue since" : "by"} {formatDate(w.actionDue)}.</small>
                   </span>
                 </li>
               ))}

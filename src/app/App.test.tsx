@@ -225,6 +225,17 @@ describe("project controls application", () => {
     act(() => usePositionStore.setState({ assessment: undefined, assessmentHistory: [] }));
   });
 
+  it("leads from a decision to its page and marks an overdue one", async () => {
+    useProjectStore.setState({
+      milestones: [],
+      changes: [{ ...demoSnapshot.changes[0]!, id: "CR-77", status: "submitted", decisionDue: "2026-01-05" }],
+    });
+    render(<App />);
+    const link = await screen.findByRole("link", { name: /Approve or reject CR-77/ });
+    expect(link).toHaveAttribute("href", "/changes");
+    expect(link.closest("li")).toHaveTextContent("overdue since 5 Jan 2026");
+  });
+
   it("navigates to the risk register and exposes the heatmap as a table", async () => {
     const user = userEvent.setup();
     render(<App />);

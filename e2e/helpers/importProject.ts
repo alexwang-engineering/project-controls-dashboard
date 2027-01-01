@@ -28,7 +28,7 @@ export async function importControlledProject(page: Page) {
     }),
   ).toBeVisible();
   await expect(page.getByLabel("Validation summary")).toContainText(
-    "2026-04-12",
+    "12 Apr 2026",
   );
   await expect(
     page.getByText("Validated in the isolated module worker"),
