@@ -18,7 +18,7 @@ import {
   resolveWorkPackageScope,
 } from "../../domain/viewModels/projectPerformance";
 import { buildWeeklyPosition } from "../../domain/viewModels/weeklyPosition";
-import { formatCompactCurrency, formatDate, formatShortDate } from "../../utils/format";
+import { formatCompactCurrency, formatCount, formatDate, formatShortDate } from "../../utils/format";
 import { PublicDemoPanel } from "../demo/PublicDemoPanel";
 import { AssessmentForm } from "./AssessmentForm";
 import { TableScroll } from "../../components/TableScroll";
@@ -209,7 +209,7 @@ export function OverviewPage() {
           )}
           <p className="small evidence__note">
             Completion: baseline {formatDate(position.completion.baseline)}, forecast {formatDate(position.completion.forecast)}
-            {position.completion.weeks ? ` (${position.completion.weeks > 0 ? "+" : ""}${position.completion.weeks} weeks)` : ""}.
+            {position.completion.weeks ? ` (${formatCount(position.completion.weeks, "week", true)})` : ""}.
             {lateDates.length ? ` ${lateDates.length} key date${lateDates.length > 1 ? "s are" : " is"} forecast late.` : ""}
           </p>
         </section>

@@ -27,6 +27,9 @@ export const formatPercent = (value: number | null) =>
   value === null ? "Not available" : percentage.format(value);
 export const formatIndex = (value: number | null) =>
   value === null ? "N/A" : value.toFixed(3);
+/** "1 day", "3 days", "+1 day": pass signed for a change. */
+export const formatCount = (count: number, unit: string, signed = false) =>
+  `${signed && count > 0 ? "+" : ""}${count} ${unit}${Math.abs(count) === 1 ? "" : "s"}`;
 export const formatDate = (value: string) =>
   format(parseISO(value), "d MMM yyyy");
 

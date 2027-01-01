@@ -111,7 +111,7 @@ export function buildWeeklyPosition(
     decisions.push({
       key: `change-${change.id}`,
       who: change.decisionAuthority?.trim() || "Change authority",
-      text: `Approve or reject ${change.id}, ${change.title} (${money(change.costImpact)}${days ? `, ${days > 0 ? "+" : ""}${days} days` : ""}).`,
+      text: `Approve or reject ${change.id}, ${change.title} (${money(change.costImpact)}${days ? `, ${days > 0 ? "+" : ""}${days} day${Math.abs(days) === 1 ? "" : "s"}` : ""}).`,
       due: change.decisionDue,
       source: "change",
     });

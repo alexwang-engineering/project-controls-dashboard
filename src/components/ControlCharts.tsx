@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { ChangeRequest, Milestone } from "../domain/types";
-import { formatShortDate } from "../utils/format";
+import { formatCount, formatShortDate } from "../utils/format";
 
 /** One lane per key date: a line from baseline to forecast (or actual), so slips are seen at a glance. */
 export function KeyDateSlipChart({ milestones, dataDate }: { milestones: readonly Milestone[]; dataDate: string }) {
@@ -63,7 +63,7 @@ export function ChangePipeline({ changes }: { changes: readonly ChangeRequest[] 
                   <b>{c.id}</b> {c.title}
                   <small className="muted block">
                     {c.costImpact >= 0 ? "+" : "−"}£{Math.abs(c.costImpact).toLocaleString("en-GB")}
-                    {c.scheduleImpactDays ? `, ${c.scheduleImpactDays > 0 ? "+" : ""}${c.scheduleImpactDays} days` : ""}
+                    {c.scheduleImpactDays ? `, ${formatCount(c.scheduleImpactDays, "day", true)}` : ""}
                     {c.status === "rejected" || c.status === "withdrawn" ? `, ${c.status}` : ""}
                   </small>
                 </li>

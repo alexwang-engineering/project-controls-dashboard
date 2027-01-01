@@ -25,6 +25,7 @@ import type {
   MetricStatus,
 } from "../../domain/types";
 import {
+  formatCount,
   formatCompactCurrency,
   formatCurrency,
   formatDate,
@@ -419,7 +420,7 @@ export function ChangesPage() {
               <div>
                 <span>Implemented change</span>
                 <strong>{formatCurrency(baselineReconciliation.incorporated.costImpact)}</strong>
-                <small>{baselineReconciliation.incorporated.scheduleImpactDays >= 0 ? "+" : ""}{baselineReconciliation.incorporated.scheduleImpactDays} calendar days</small>
+                <small>{formatCount(baselineReconciliation.incorporated.scheduleImpactDays, "calendar day", true)}</small>
               </div>
               <div>
                 <span>Expected current BAC</span>
@@ -536,7 +537,7 @@ export function ChangesPage() {
                     </th>
                     <td><StatusPill status={changeTone[change.status]}>{titleCase(change.status)}</StatusPill></td>
                     <td>{formatCurrency(change.costImpact)}</td>
-                    <td>{change.scheduleImpactDays === 0 ? "No impact" : `${change.scheduleImpactDays > 0 ? "+" : ""}${String(change.scheduleImpactDays)} days`}</td>
+                    <td>{change.scheduleImpactDays === 0 ? "No impact" : formatCount(change.scheduleImpactDays, "day", true)}</td>
                     <td>
                       <span className="table-primary">{change.decisionAuthority ?? "Not assigned"}</span>
                       <span className="table-secondary">Due {formatDate(change.decisionDue)}</span>

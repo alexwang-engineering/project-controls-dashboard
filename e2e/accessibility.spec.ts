@@ -37,7 +37,7 @@ test("keeps imported and expanded control states free of automated WCAG violatio
   }
 
   await openPrimaryRoute(page, ["/milestones", "Key dates"]);
-  await page.getByRole("button", { name: "Add 1 imported milestones" }).click();
+  await page.getByRole("button", { name: "Add 1 imported milestone" }).click();
   await page
     .getByRole("button", {
       name: "Review dependency and recovery for A-001",

@@ -19,7 +19,7 @@ import {
   registerErrorSummary,
 } from "../../domain/registers";
 import type { MetricStatus, Milestone, MilestoneStatus } from "../../domain/types";
-import { formatDate } from "../../utils/format";
+import { formatCount, formatDate } from "../../utils/format";
 import { RegisterEditor } from "../registers/RegisterEditor";
 import { WorkPackageField } from "../registers/WorkPackageField";
 import { nextRegisterId } from "../registers/nextRegisterId";
@@ -46,7 +46,7 @@ const dependencyPresentation = {
 
 const signedDays = (days: number) => {
   if (days === 0) return "On baseline";
-  return `${days > 0 ? "+" : ""}${String(days)}${Math.abs(days) === 1 ? " day" : " days"}`;
+  return formatCount(days, "day", true);
 };
 
 type MilestoneFilter = "all" | "exceptions" | "next-30";
@@ -198,7 +198,7 @@ export function MilestonesPage() {
                 type="button"
                 onClick={synchroniseImportedMilestones}
               >
-                <Network size={17} aria-hidden="true" /> {unmatchedScheduleMilestones.length > 0 ? `Add ${String(unmatchedScheduleMilestones.length)} imported milestones` : `Refresh ${String(scheduleMilestones.length)} linked milestones`}
+                <Network size={17} aria-hidden="true" /> {unmatchedScheduleMilestones.length > 0 ? `Add ${formatCount(unmatchedScheduleMilestones.length, "imported milestone")}` : `Refresh ${formatCount(scheduleMilestones.length, "linked milestone")}`}
               </button>
             ) : null}
             <button
@@ -303,8 +303,8 @@ export function MilestonesPage() {
                   <th scope="row"><span className="table-primary">{milestone.name}</span><span className="table-secondary">{milestone.id} · {milestone.wbsId}</span><span className="table-secondary">{milestone.owner}</span>{milestone.sourceActivityId && milestone.sourceActivityId !== milestone.id ? <span className="source-reference">Source {milestone.sourceActivityId}</span> : null}</th>
                   <td><span className="table-primary">{formatDate(outcomeDate)} · {signedDays(variance)}</span><span className="table-secondary">Baseline {formatDate(milestone.baselineDate)} · movement {signedDays(movement)}</span></td>
                   <td><StatusPill status={presentation.tone}>{presentation.label}</StatusPill></td>
-                  <td>{missingRecovery.length === 0 ? <span className="control-complete">Complete</span> : <><span className="control-incomplete">{missingRecovery.length} fields missing</span><span className="table-secondary">Publication blocked</span></>}</td>
-                  <td><StatusPill status={logicPresentation.tone}>{logicPresentation.label}</StatusPill><span className="table-secondary">{trace.chain.length} predecessor links</span></td>
+                  <td>{missingRecovery.length === 0 ? <span className="control-complete">Complete</span> : <><span className="control-incomplete">{formatCount(missingRecovery.length, "field")} missing</span><span className="table-secondary">Publication blocked</span></>}</td>
+                  <td><StatusPill status={logicPresentation.tone}>{logicPresentation.label}</StatusPill><span className="table-secondary">{formatCount(trace.chain.length, "predecessor link")}</span></td>
                   <td><div className="register-row-actions"><button type="button" aria-label={`Review dependency and recovery for ${milestone.sourceActivityId ?? milestone.id}`} aria-expanded={expanded} onClick={() => setExpandedMilestoneId(expanded ? undefined : milestone.id)}><Network size={15} aria-hidden="true" /></button><button type="button" aria-label={`Edit ${milestone.id}`} onClick={() => { setEditing(milestone); setIsAdding(false); setFormError(""); }}><Pencil size={15} aria-hidden="true" /></button><button type="button" aria-label={`Delete ${milestone.id}`} onClick={() => { if (window.confirm(`Delete milestone ${milestone.id}?`)) removeMilestone(milestone.id); }}><Trash2 size={15} aria-hidden="true" /></button></div></td>
                 </tr>,
                 expanded ? (
