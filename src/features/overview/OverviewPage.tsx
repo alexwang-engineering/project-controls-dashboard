@@ -62,6 +62,13 @@ export function OverviewPage() {
   const { current: k, previous: p } = position;
   const trend = cumulativePerformanceForScope(snapshot, scope);
   const rating: DeliveryConfidence | undefined = assessment?.rating;
+  // Six rows fit. Finished dates give way to the ones still to come, and the rest is counted.
+  const shownDates = [...position.keyDates]
+    .sort((a, b) => Number(Boolean(a.actual)) - Number(Boolean(b.actual)))
+    .slice(0, 6)
+    .sort((a, b) => a.baseline.localeCompare(b.baseline));
+  const hiddenDates = position.keyDates.length - shownDates.length;
+  const hiddenWarnings = position.openWarnings.length - 4;
   const lateDates = position.keyDates.filter((d) => !d.actual && d.weeks > 0);
   const tolText = (lo: number, hi: number) => `${lo.toFixed(2)} to ${hi.toFixed(2)}`;
 
@@ -195,7 +202,7 @@ export function OverviewPage() {
             <table className="table table--dark">
               <thead><tr><th>Key date</th><th>Baseline</th><th>Forecast</th><th>Change</th></tr></thead>
               <tbody>
-                {position.keyDates.slice(0, 6).map((d) => (
+                {shownDates.map((d) => (
                   <tr key={d.id}>
                     <td>{d.id} {d.name}</td>
                     <td>{formatShortDate(d.baseline)}</td>
@@ -207,6 +214,9 @@ export function OverviewPage() {
             </table>
             </TableScroll>
           )}
+          {hiddenDates > 0 ? (
+            <p className="small evidence__note"><Link to="/milestones">{hiddenDates} more on Key dates</Link></p>
+          ) : null}
           <p className="small evidence__note">
             Completion: baseline {formatDate(position.completion.baseline)}, forecast {formatDate(position.completion.forecast)}
             {position.completion.weeks ? ` (${formatCount(position.completion.weeks, "week", true)})` : ""}.
@@ -233,6 +243,9 @@ export function OverviewPage() {
               ))}
             </ul>
           )}
+          {hiddenWarnings > 0 ? (
+            <p className="small evidence__note"><Link to="/risks">{hiddenWarnings} more open on Risks and early warnings</Link></p>
+          ) : null}
         </section>
       </aside>
     </div>

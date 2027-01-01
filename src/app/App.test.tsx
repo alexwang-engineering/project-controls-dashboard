@@ -193,6 +193,20 @@ describe("project controls application", () => {
     quiet.mockRestore();
   });
 
+  it("keeps dates still to come on the weekly position and counts the rest", async () => {
+    const done = demoSnapshot.milestones[0]!;
+    const open = { ...done, actualDate: undefined };
+    useProjectStore.setState({
+      milestones: [
+        ...[1, 2, 3, 4, 5, 6].map((n) => ({ ...done, id: `D-${n}`, name: `Done ${n}`, baselineDate: "2026-04-10", forecastDate: "2026-04-10", actualDate: "2026-04-10" })),
+        { ...open, id: "N-1", name: "Still to come", baselineDate: "2026-09-10", forecastDate: "2026-09-24" },
+      ],
+    });
+    render(<App />);
+    expect(await screen.findByText(/Still to come/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1 more on Key dates" })).toHaveAttribute("href", "/milestones");
+  });
+
   it("navigates to the risk register and exposes the heatmap as a table", async () => {
     const user = userEvent.setup();
     render(<App />);
