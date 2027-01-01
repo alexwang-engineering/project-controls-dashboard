@@ -189,4 +189,21 @@ describe("everyday register use", () => {
     expect(within(screen.getByRole("table", { name: "Filtered project risk register" })).getByRole("row", { name: /R-LATE/ })).toHaveTextContent("5 Jan 2026Overdue");
     expect(within(screen.getByRole("table", { name: "Filtered project risk register" })).getByRole("row", { name: /R-FINE/ })).not.toHaveTextContent("Overdue");
   });
+
+  it("closes a form with Escape, and asks first when something was typed", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<RisksPage />);
+    await user.click(screen.getByRole("button", { name: "Add risk" }));
+    await user.click(screen.getByLabelText("Risk title"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByLabelText("Risk title")).not.toBeInTheDocument();
+    expect(confirm).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Add risk" }));
+    await user.type(screen.getByLabelText("Risk title"), "New{Escape}");
+    expect(screen.getByLabelText("Risk title")).toHaveValue("New");
+    expect(confirm).toHaveBeenCalledOnce();
+    confirm.mockRestore();
+  });
 });
