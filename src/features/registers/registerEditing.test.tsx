@@ -176,4 +176,17 @@ describe("everyday register use", () => {
     expect(screen.getByRole("row", { name: /Power on/ })).toBeInTheDocument();
     expect(screen.queryByRole("row", { name: /Roof sealed/ })).not.toBeInTheDocument();
   });
+
+  it("marks an overdue treatment in the risk table", () => {
+    const [first, second] = demoSnapshot.risks;
+    useProjectStore.setState({
+      risks: [
+        { ...first!, id: "R-LATE", status: "active", treatmentDue: "2026-01-05" },
+        { ...second!, id: "R-FINE", status: "active", treatmentDue: "2026-12-05" },
+      ],
+    });
+    render(<RisksPage reportingDateOverride="2026-06-14" />);
+    expect(within(screen.getByRole("table", { name: "Filtered project risk register" })).getByRole("row", { name: /R-LATE/ })).toHaveTextContent("5 Jan 2026Overdue");
+    expect(within(screen.getByRole("table", { name: "Filtered project risk register" })).getByRole("row", { name: /R-FINE/ })).not.toHaveTextContent("Overdue");
+  });
 });

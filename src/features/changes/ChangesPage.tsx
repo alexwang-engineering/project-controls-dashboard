@@ -584,7 +584,7 @@ export function ChangesPage() {
                     <td>{change.scheduleImpactDays === 0 ? "No impact" : formatCount(change.scheduleImpactDays, "day", true)}</td>
                     <td>
                       <span className="table-primary">{change.decisionAuthority ?? "Not assigned"}</span>
-                      <span className="table-secondary">Due {formatDate(change.decisionDue)}</span>
+                      <span className={change.status === "submitted" && performance && change.decisionDue < performance.project.reportingDate ? "table-secondary is-out" : "table-secondary"}>{change.status === "submitted" && performance && change.decisionDue < performance.project.reportingDate ? "Overdue since" : "Due"} {formatDate(change.decisionDue)}</span>
                     </td>
                     <td>{change.incorporatedBaselineVersion ? `Incorporated in ${change.incorporatedBaselineVersion}` : "Not incorporated"}</td>
                     <td>
