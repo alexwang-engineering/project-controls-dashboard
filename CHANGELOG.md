@@ -53,6 +53,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   not show, and lists earlier delivery confidence assessments.
 - Counts of one are written in the singular, and the page says correctly what a
   backup contains.
+- Forms, drafts and the weekly report ask before typed changes are lost.
+- The risk, key date and change registers can be downloaded as CSV, and a risk
+  can be found by any word in its record.
+- A corrected CSV file can be chosen again under the same name, and a finished
+  import leads on to the weekly position.
+- Each decision on the weekly position opens the page behind it and is marked
+  when overdue; the report says what is missing before it can be published and
+  writes statuses in plain words.
+- The unused chart library was removed, which also removes its known
+  vulnerability; the test-only parse5 was updated for the same reason.
 - Failed GitHub Pages deployments are retried once after 60 seconds (#25).
 
 ### Security
