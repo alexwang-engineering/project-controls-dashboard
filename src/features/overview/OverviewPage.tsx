@@ -18,6 +18,7 @@ import {
   resolveWorkPackageScope,
 } from "../../domain/viewModels/projectPerformance";
 import { buildWeeklyPosition, type Decision } from "../../domain/viewModels/weeklyPosition";
+import { positionSummary } from "../../domain/viewModels/positionSummary";
 import { formatCompactCurrency, formatCount, formatDate, formatShortDate } from "../../utils/format";
 import { PublicDemoPanel } from "../demo/PublicDemoPanel";
 import { AssessmentForm } from "./AssessmentForm";
@@ -37,6 +38,7 @@ export function OverviewPage() {
   const { assessment, assessmentHistory, warnings } = usePositionStore();
   const { snapshot, status, error } = useProjectPerformance();
   const [editing, setEditing] = useState(false);
+  const [copied, setCopied] = useState("");
 
   if (snapshot === undefined) {
     return (
@@ -76,6 +78,17 @@ export function OverviewPage() {
     .sort((a, b) => a.baseline.localeCompare(b.baseline));
   const hiddenDates = position.keyDates.length - shownDates.length;
   const hiddenWarnings = position.openWarnings.length - 4;
+  const copySummary = async () => {
+    const title = scoped ? `${snapshot.project.name}, ${scoped.id} ${scoped.name}` : snapshot.project.name;
+    try {
+      await navigator.clipboard.writeText(
+        positionSummary(title, rating && deliveryConfidenceLabel[rating], position),
+      );
+      setCopied("Copied");
+    } catch {
+      setCopied("This browser did not allow copying");
+    }
+  };
   const lateDates = position.keyDates.filter((d) => !d.actual && d.weeks > 0);
   const tolText = (lo: number, hi: number) => `${lo.toFixed(2)} to ${hi.toFixed(2)}`;
 
@@ -87,6 +100,8 @@ export function OverviewPage() {
           <span>
             {scoped ? `${scoped.id} ${scoped.name}` : snapshot.project.name}, to {formatDate(position.periodEnd)}
           </span>
+          <button type="button" className="link-button no-print" onClick={copySummary}>Copy as text</button>
+          <span aria-live="polite">{copied}</span>
         </div>
 
         <div className="dca" aria-label="Delivery confidence">
@@ -260,7 +275,7 @@ export function OverviewPage() {
                   <span className="ew-list__id">{w.id}</span>
                   <span>
                     {w.matter}
-                    <small>Could {describeEffects(w.effects)}. {w.owner}: {w.action}, by {formatDate(w.actionDue)}.</small>
+                    <small>Could {describeEffects(w.effects)}. {w.owner}: {w.action}, {w.actionDue < snapshot.project.reportingDate ? "overdue since" : "by"} {formatDate(w.actionDue)}.</small>
                   </span>
                 </li>
               ))}

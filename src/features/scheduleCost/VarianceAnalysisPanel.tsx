@@ -55,6 +55,18 @@ const countErrors = (
   errors: Partial<Record<keyof VarianceAnalysisDetails, string>>,
 ) => Object.keys(errors).length;
 
+const workflowLabel: Record<VarianceAnalysisDetails["status"], string> = {
+  open: "Open",
+  monitoring: "Monitoring recovery",
+  closed: "Closed with evidence",
+};
+
+const scenarioLabel = {
+  "budget-rate": "Budget-rate EAC",
+  cpi: "CPI-continuation EAC",
+  composite: "CPI × SPI sensitivity",
+} as const;
+
 export function VarianceAnalysisPanel({
   context,
   dependencies = defaultDependencies,
@@ -385,9 +397,9 @@ export function VarianceAnalysisPanel({
                   )
                 }
               >
-                <option value="open">Open</option>
-                <option value="monitoring">Monitoring recovery</option>
-                <option value="closed">Closed with evidence</option>
+                {Object.entries(workflowLabel).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </label>
             <label className="variance-field">
@@ -473,8 +485,8 @@ export function VarianceAnalysisPanel({
                         ? "Current generation"
                         : "Earlier generation"}
                     </td>
-                    <td>{record.managementScenario}</td>
-                    <td>{record.details.status}</td>
+                    <td>{scenarioLabel[record.managementScenario]}</td>
+                    <td>{workflowLabel[record.details.status]}</td>
                     <td>
                       <span className="table-primary">{record.details.owner}</span>
                       <span className="table-secondary">{record.details.author}</span>

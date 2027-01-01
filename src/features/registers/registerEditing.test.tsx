@@ -214,4 +214,50 @@ describe("everyday register use", () => {
     await user.click(screen.getByRole("button", { name: "Review risk R-9" }));
     expect(screen.getByRole("heading", { name: "Edit risk R-9" })).toBeInTheDocument();
   });
+
+  it("offers owners and categories already in the register", async () => {
+    const user = userEvent.setup();
+    const risk = demoSnapshot.risks[0]!;
+    useProjectStore.setState({ risks: [{ ...risk, id: "R-1", owner: "Ben" }, { ...risk, id: "R-2", owner: "Ada" }, { ...risk, id: "R-3", owner: "Ben" }] });
+    render(<RisksPage />);
+    await user.click(screen.getByRole("button", { name: "Add risk" }));
+    const list = document.getElementById(screen.getByLabelText("Owner").getAttribute("list")!)!;
+    expect([...list.querySelectorAll("option")].map((option) => option.value)).toEqual(["Ada", "Ben"]);
+  });
+
+  it("marks a recovery action that is past its date", () => {
+    const milestone = { ...demoSnapshot.milestones[0]!, actualDate: undefined, baselineDate: "2026-06-01", forecastDate: "2026-07-01", cause: "c", recoveryAction: "r", actionOwner: "o", decisionRequired: "d" };
+    useProjectStore.setState({
+      reportingDate: "2026-06-14",
+      milestones: [
+        { ...milestone, id: "M-1", name: "Roof sealed", actionDueDate: "2026-06-10" },
+        { ...milestone, id: "M-2", name: "Power on", actionDueDate: "2026-06-20" },
+      ],
+    });
+    render(<MilestonesPage />);
+    expect(screen.getByRole("row", { name: /Roof sealed/ })).toHaveTextContent("Action overdue since 10 Jun 2026");
+    expect(screen.getByRole("row", { name: /Power on/ })).not.toHaveTextContent("overdue since");
+  });
+
+  it("offers to clear risk filters only when one is set", async () => {
+    const user = userEvent.setup();
+    useProjectStore.setState({ risks: [{ ...demoSnapshot.risks[0]!, status: "active" }] });
+    render(<RisksPage />);
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Find a risk"), "nothing like this");
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Show all active risks" }));
+    expect(screen.getByText("1 of 1 risks shown")).toBeInTheDocument();
+  });
+
+  it("leads back to the whole project from an empty scope", async () => {
+    const user = userEvent.setup();
+    useProjectStore.setState({
+      selectedWorkPackage: "WP-NONE",
+      changes: [{ ...demoSnapshot.changes[0]!, id: "CR-1", title: "Thicker slab" }],
+    });
+    render(<ChangesPage />);
+    await user.click(screen.getByRole("button", { name: "Show the whole project" }));
+    expect(screen.getByRole("row", { name: /Thicker slab/ })).toBeInTheDocument();
+  });
 });
