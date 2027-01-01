@@ -1,6 +1,11 @@
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { ChangeRequest, Milestone } from "../domain/types";
+import { TableScroll } from "./TableScroll";
 import { formatCount, formatShortDate } from "../utils/format";
+
+/** SVG text does not wrap: a long name would run over the lines. The full name stays in the tooltip. */
+const shorten = (text: string, length: number) =>
+  text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text;
 
 /** One lane per key date: a line from baseline to forecast (or actual), so slips are seen at a glance. */
 export function KeyDateSlipChart({ milestones, dataDate }: { milestones: readonly Milestone[]; dataDate: string }) {
@@ -14,6 +19,7 @@ export function KeyDateSlipChart({ milestones, dataDate }: { milestones: readonl
   const x = (d: string) => L + ((W - L - R) * differenceInCalendarDays(parseISO(d), t0)) / span;
   return (
     <figure className="slip-chart">
+      <TableScroll label="Key dates from baseline to forecast">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Key dates from baseline to forecast">
         <line x1={x(dataDate)} x2={x(dataDate)} y1={0} y2={rows.length * lane} stroke="#9aa1ab" strokeDasharray="2 4" />
         <text x={x(dataDate)} y={rows.length * lane + 18} textAnchor="middle" className="slip-chart__axis">Data date {formatShortDate(dataDate)}</text>
@@ -25,7 +31,10 @@ export function KeyDateSlipChart({ milestones, dataDate }: { milestones: readonl
           const y = i * lane + lane / 2;
           return (
             <g key={m.id}>
-              <text x={0} y={y + 5} className="slip-chart__name">{m.id} {m.name}</text>
+              <text x={0} y={y + 5} className="slip-chart__name">
+                <title>{m.id} {m.name}</title>
+                {shorten(`${m.id} ${m.name}`, 36)}
+              </text>
               <line x1={x(m.baselineDate)} x2={x(end)} y1={y} y2={y} stroke={colour} strokeWidth={3} strokeLinecap="round" />
               <line x1={x(m.baselineDate)} x2={x(m.baselineDate)} y1={y - 7} y2={y + 7} stroke="#5b6478" strokeWidth={1.5} />
               <circle cx={x(end)} cy={y} r={5} fill={m.actualDate ? "#fff" : colour} stroke={colour} strokeWidth={2} />
@@ -36,6 +45,7 @@ export function KeyDateSlipChart({ milestones, dataDate }: { milestones: readonl
           );
         })}
       </svg>
+      </TableScroll>
       <figcaption className="small muted">Tick: baseline. Dot: forecast (filled) or actual (open). Red lines are key dates forecast late.</figcaption>
     </figure>
   );

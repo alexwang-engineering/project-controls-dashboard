@@ -33,5 +33,9 @@ export const formatCount = (count: number, unit: string, signed = false) =>
 export const formatDate = (value: string) =>
   format(parseISO(value), "d MMM yyyy");
 
+/** True when an index is under 1 as printed, so a figure shown as 1.000 is never marked adverse. */
+export const isBelowOne = (value: number | null, decimals = 3) =>
+  value !== null && Number(value.toFixed(decimals)) < 1;
+
 /** Short date for tables: "19 Apr 26". */
 export const formatShortDate = (value: string) => format(parseISO(value), "d MMM yy");

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const question = "You have changes that are not saved. Leave them?";
+export const unsavedQuestion = "You have changes that are not saved. Leave them?";
 
 /**
  * Asks before unsaved typing is lost: on closing the tab, on following a link,
@@ -14,7 +14,7 @@ export function useUnsavedWarning(unsaved: boolean) {
     const leaving = (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target.closest("a[href], [data-leaves-form]") : null;
       if (target === null || target.getAttribute("href")?.startsWith("#")) return;
-      if (window.confirm(question)) return;
+      if (window.confirm(unsavedQuestion)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     };

@@ -31,6 +31,8 @@ const envelope = {
     riskAppetiteHistory: [],
     varianceAnalyses: [{ recordId: "SIGNED-1" }, { recordId: "SIGNED-2" }],
     reportPublications: [{ recordId: "REPORT-1" }],
+    positionAssessments: [{ revision: 1 }],
+    earlyWarningRegisters: [{ revision: 2, warnings: [{}, {}] }, { revision: 1, warnings: [{}] }],
   },
 } as unknown as BackupEnvelope;
 
@@ -140,6 +142,8 @@ describe("settings and data page", () => {
         "2 signed variance analyses · 1 published report revision (1 already on this device)",
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText("Early warnings").nextElementSibling).toHaveTextContent("2 warnings");
+    expect(screen.getByText("Delivery confidence assessments").nextElementSibling).toHaveTextContent("1");
     const commit = screen.getByRole("button", { name: "Commit atomic restore" });
     expect(commit).toBeDisabled();
     await user.click(
@@ -178,5 +182,22 @@ describe("settings and data page", () => {
         "All local project-control data was removed. The app is ready for new input.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    [undefined, "This project has never been backed up"],
+    ["2026-07-19T08:00:00.000Z", "There are changes since the last backup"],
+    ["2026-07-19T12:00:00.000Z", undefined],
+  ])("reminds about a backup when the last one was %s", async (lastBackupAt, reminder) => {
+    const status = await dependencies.load();
+    dependencies.load = vi.fn().mockResolvedValue({
+      ...status,
+      lifecycle: { ...status.lifecycle, lastBackupAt, lastChangeAt: "2026-07-19T09:00:00.000Z" },
+    });
+    render(<SettingsPage dependencies={dependencies} />);
+    await screen.findByText("IMPORT-001");
+    const note = screen.queryByRole("complementary", { name: "Backup reminder" });
+    if (reminder === undefined) expect(note).not.toBeInTheDocument();
+    else expect(note).toHaveTextContent(reminder);
   });
 });

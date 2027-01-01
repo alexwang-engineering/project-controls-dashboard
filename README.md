@@ -80,6 +80,9 @@ key dates with their movement.
 
 <br clear="right">
 
+Each decision opens the page behind it, overdue ones are marked, and *Copy as
+text* puts the position on the clipboard for a message.
+
 ### Performance
 
 Earned value for the whole project or one work package, with a sentence that
@@ -105,6 +108,9 @@ recovery is complete, the weekly report cannot be published:
 
 ![Milestone position register with status, recovery control and logic evidence for each key date](docs/media/tour/milestone-position.jpg)
 
+Search by name, owner or ID, and download the dates on screen as CSV. The change,
+risk and early warning registers can be downloaded the same way.
+
 ### Risks and early warnings
 
 The NEC4 early warning register comes first: either party warns as soon as it
@@ -120,6 +126,9 @@ a cell filters the register to it.
 ![Risk heatmap: residual probability against impact, with the count and IDs of the risks in each cell](docs/media/tour/risk-heatmap.jpg)
 
 ![The risks page: early warning register, authorised risk appetite and the filters for the register](docs/media/tour/risks.jpg)
+
+*Find a risk* looks through every word of a record. Overdue treatments and early
+warning actions are marked against the data date.
 
 ### Change control
 
@@ -161,6 +170,9 @@ Local storage use, a request for persistent storage, a versioned JSON backup and
 a validated restore that creates a new generation instead of overwriting the current one.
 
 ![Settings and data: storage usage, persistence, active generation and schema, download a versioned backup and restore from a backup](docs/media/tour/settings.jpg)
+
+The page says when there are changes that no backup contains yet. Forms, drafts
+and reports ask before typed changes are lost.
 
 ### On a phone
 

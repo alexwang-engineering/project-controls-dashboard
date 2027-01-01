@@ -58,7 +58,7 @@ export function ProgressCurve({ trend, dataDate, bac, eac, width = 860, height =
         ) : null,
       )}
       <line x1={x(nowIndex)} x2={x(nowIndex)} y1={T} y2={height - B} stroke={label} strokeDasharray="2 4" />
-      <text x={x(nowIndex) - 6} y={T + 12} fill={label} textAnchor="end">
+      <text x={x(nowIndex) + (nowIndex === 0 ? 6 : -6)} y={T + 12} fill={label} textAnchor={nowIndex === 0 ? "start" : "end"}>
         Data date
       </text>
       <line x1={L} x2={width - R} y1={y(bac)} y2={y(bac)} stroke={pv} strokeDasharray="1 4" />

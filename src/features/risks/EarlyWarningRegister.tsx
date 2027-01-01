@@ -13,7 +13,22 @@ import {
   type EarlyWarningEffect,
 } from "../../domain/earlyWarnings";
 import { formatDate } from "../../utils/format";
+import { RegisterDownload } from "../registers/RegisterDownload";
 import { TableScroll } from "../../components/TableScroll";
+
+const columns = [
+  ["Early warning ID", "id"],
+  ["Matter", "matter"],
+  ["Could", "could"],
+  ["Key Date", "keyDate"],
+  ["Given by", "notifiedBy"],
+  ["Given on", "notifiedOn"],
+  ["Action", "action"],
+  ["Owner", "owner"],
+  ["Due", "actionDue"],
+  ["Status", "status"],
+  ["Removed on", "removedOn"],
+] as const;
 
 const empty = {
   matter: "",
@@ -39,6 +54,7 @@ export function EarlyWarningRegister() {
   const [editingId, setEditingId] = useState<string>();
   const [errors, setErrors] = useState<string[]>([]);
   const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
 
   useEffect(() => setDraft([...warnings]), [warnings]);
   const changed = JSON.stringify(draft) !== JSON.stringify(warnings);
@@ -106,11 +122,13 @@ export function EarlyWarningRegister() {
   const isIssued = (id: string) => warnings.some((w) => w.id === id && w.status === "removed");
 
   const issue = async () => {
+    setMessage("");
+    setFailure("");
     try {
       await issueRegister(draft);
       setMessage(`Issue ${registerRevision + 1} of the register saved.`);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "The register could not be issued.");
+      setFailure(error instanceof Error ? error.message : "The register could not be issued.");
     }
   };
 
@@ -132,7 +150,8 @@ export function EarlyWarningRegister() {
           </p>
         </div>
         <div className="ewr__actions">
-          <button type="button" className="button" onClick={() => (adding ? closeForm() : setAdding(true))} disabled={!projectId}>
+          <RegisterDownload fileName="early-warnings.csv" columns={columns} records={draft.map((w) => ({ ...w, could: describeEffects(w.effects) }))} />
+          <button type="button" className="button button--secondary" onClick={() => (adding ? closeForm() : setAdding(true))} disabled={!projectId}>
             {adding ? "Close the form" : "Add an early warning"}
           </button>
           <button type="button" className="button button--primary" onClick={issue} disabled={!changed || !projectId}>
@@ -140,8 +159,8 @@ export function EarlyWarningRegister() {
           </button>
         </div>
       </div>
-      <p className="sr-only" role="status" aria-live="polite">{message}</p>
-      {message ? <p className="small muted">{message}</p> : null}
+      <p className="small muted" role="status">{message}</p>
+      {failure ? <p className="notice notice--error" role="alert"><strong>The register was not saved.</strong> {failure}</p> : null}
 
       {adding ? (
         <form className="ewr__form" onSubmit={add} noValidate aria-label={editingId ? `Edit ${editingId}` : "New early warning"}>

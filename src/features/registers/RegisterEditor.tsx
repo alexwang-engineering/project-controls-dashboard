@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useUnsavedWarning } from "../../app/useUnsavedWarning";
+import { unsavedQuestion, useUnsavedWarning } from "../../app/useUnsavedWarning";
 
 export function RegisterEditor({
   title,
@@ -42,7 +42,14 @@ export function RegisterEditor({
           <p className="panel__description">{description}</p>
         </div>
       </div>
-      <form onSubmit={onSubmit} onChange={() => setTyped(true)}>
+      <form
+        onSubmit={onSubmit}
+        onChange={() => setTyped(true)}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+          if (!typed || window.confirm(unsavedQuestion)) onCancel();
+        }}
+      >
         <div className="register-form-grid">{children}</div>
         {error ? <p className="register-form-error" role="alert">{error}</p> : null}
         <div className="register-form-actions">
