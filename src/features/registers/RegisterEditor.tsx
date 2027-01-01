@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from "react";
+import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
 
 export function RegisterEditor({
   title,
@@ -18,12 +18,24 @@ export function RegisterEditor({
   children: ReactNode;
 }) {
   const headingId = `register-editor-${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // The form opens above the register, often off screen: bring it into view,
+  // and give focus back to the button that opened it when it closes.
+  useEffect(() => {
+    const opener = document.activeElement;
+    headingRef.current?.focus();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
+
   return (
     <section className="panel register-editor" aria-labelledby={headingId}>
       <div className="panel__header">
         <div>
           <p className="eyebrow">Controlled input</p>
-          <h2 id={headingId}>{title}</h2>
+          <h2 id={headingId} ref={headingRef} tabIndex={-1}>{title}</h2>
           <p className="panel__description">{description}</p>
         </div>
       </div>

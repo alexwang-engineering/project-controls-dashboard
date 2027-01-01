@@ -48,4 +48,15 @@ describe("everyday register use", () => {
     expect(screen.getByLabelText("Risk title")).toHaveValue("Second risk title");
     expect(screen.getByLabelText("Trigger status")).toHaveValue("clear");
   });
+
+  it("moves to the form when it opens and back to the button when it closes", async () => {
+    const user = userEvent.setup();
+    render(<RisksPage />);
+    const edit = screen.getByRole("button", { name: `Edit ${demoSnapshot.risks[0]!.id}` });
+
+    await user.click(edit);
+    expect(screen.getByRole("heading", { name: `Edit risk ${demoSnapshot.risks[0]!.id}` })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(edit).toHaveFocus();
+  });
 });
