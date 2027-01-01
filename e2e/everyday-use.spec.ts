@@ -86,3 +86,14 @@ test("accepts the same file again after it was corrected, then leads on to the r
   await page.getByRole("link", { name: "Open the weekly position" }).click();
   await expect(page.getByRole("heading", { name: "Weekly position", level: 1 })).toBeVisible();
 });
+
+test("says what is missing before a report can be published", async ({ page }) => {
+  await importControlledProject(page);
+  await page.getByRole("link", { name: "Weekly report", exact: true }).click();
+  const publish = page.getByRole("button", { name: "Publish immutable revision" });
+  await expect(publish).toBeDisabled();
+  await expect(publish).toHaveAccessibleDescription(/complete the narrative fields; save the current draft; tick the confirmation/);
+  await page.getByLabel("Report author").fill("Controls lead");
+  await page.getByRole("button", { name: "Save current draft" }).click();
+  await expect(publish).not.toHaveAccessibleDescription(/narrative fields|save the current draft/);
+});

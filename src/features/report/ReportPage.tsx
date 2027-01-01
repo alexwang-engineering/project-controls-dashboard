@@ -334,6 +334,13 @@ function ReportWorkspace({
     publicationState.currentDraft !== undefined &&
     sameReportNarrative(publicationState.currentDraft.narrative, narrative);
 
+  const beforePublishing = [
+    ...(liveReport !== undefined && !liveReport.canPublish ? ["resolve the publication controls listed in the report below"] : []),
+    ...(narrativeErrors.success ? [] : ["complete the narrative fields"]),
+    ...(currentDraftMatches ? [] : ["save the current draft"]),
+    ...(publicationConfirmed ? [] : ["tick the confirmation"]),
+  ];
+
   const updateNarrative = (field: keyof WeeklyReportNarrative, value: string) => {
     setNarrative((current) => ({ ...current, [field]: value }));
     setNarrativeEdited(true);
@@ -522,10 +529,13 @@ function ReportWorkspace({
               <input type="checkbox" checked={publicationConfirmed} disabled={selectedPublication !== undefined} onChange={(event) => setPublicationConfirmed(event.target.checked)} />
               I confirm this narrative and the frozen source evidence are ready to publish.
             </label>
-            <button className="button button--primary" type="button" disabled={publicationBusy || selectedPublication !== undefined || !publicationConfirmed || !narrativeErrors.success || !liveReport.canPublish || !currentDraftMatches} onClick={publish}>
+            <button className="button button--primary" type="button" disabled={publicationBusy || selectedPublication !== undefined || !publicationConfirmed || !narrativeErrors.success || !liveReport.canPublish || !currentDraftMatches} aria-describedby={selectedPublication === undefined && beforePublishing.length > 0 ? "report-before-publishing" : undefined} onClick={publish}>
               <FilePlus2 size={17} aria-hidden="true" /> Publish immutable revision
             </button>
           </div>
+          {selectedPublication === undefined && beforePublishing.length > 0 ? (
+            <p className="muted small" id="report-before-publishing">Before you can publish: {beforePublishing.join("; ")}.</p>
+          ) : null}
           {publicationMessage ? <p className="form-status" role="status">{publicationMessage}</p> : null}
           {publicationState.retainedDraftCount > 0 ? <p className="control-note">{publicationState.retainedDraftCount} draft{publicationState.retainedDraftCount === 1 ? "" : "s"} from earlier source generations remain retained for audit.</p> : null}
           <div className="report-publication__history" aria-label="Published report history">
