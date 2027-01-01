@@ -51,6 +51,7 @@ import {
   type SaveReportDraftInput,
 } from "../../repositories/reportPublicationRepository";
 import {
+  formatCount,
   formatCurrency,
   formatDate,
   formatIndex,
@@ -113,6 +114,9 @@ const formatTimestamp = (value: string) =>
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
+
+/** Stored codes such as "forecast-late" in reading form. */
+const plain = (code: string) => code.replaceAll(/[-_]/g, " ").toLowerCase();
 
 const metricRows = (report: WeeklyReportSnapshot) => [
   {
@@ -673,17 +677,17 @@ function ReportWorkspace({
           </section>
 
           <section className="report-section" aria-labelledby="report-milestone-title">
-            <div className="report-section__heading"><div><p className="eyebrow">Commitments</p><h2 id="report-milestone-title">Milestone exceptions</h2></div><span>{report.milestoneExceptions.length} exceptions</span></div>
-            {report.milestoneExceptions.length === 0 ? <p>No milestone exception is recorded.</p> : <ul className="report-record-list">{report.milestoneExceptions.map((milestone) => <li key={milestone.id}><AlertTriangle size={18} aria-hidden="true" /><div><strong>{milestone.name} · {milestone.varianceDays > 0 ? "+" : ""}{milestone.varianceDays} days · {milestone.status}</strong><span>{milestone.owner} · baseline {formatDate(milestone.baselineDate)} · previous {formatDate(milestone.previousForecastDate)} · current {formatDate(milestone.forecastDate)}{milestone.actualDate ? ` · actual ${formatDate(milestone.actualDate)}` : ""}</span><p><b>Forecast movement:</b> {milestone.movementDays > 0 ? "+" : ""}{milestone.movementDays} days · dependency evidence {milestone.dependencyQuality}{milestone.dependencyIssues.length > 0 ? ` (${milestone.dependencyIssues.join(", ")})` : ""}</p><p><b>Cause:</b> {milestone.cause ?? "Not recorded"}</p><p><b>Recovery:</b> {milestone.recoveryAction ?? "Not recorded"}</p><p><b>Owner / due:</b> {milestone.actionOwner ?? "Not recorded"} · {milestone.actionDueDate ? formatDate(milestone.actionDueDate) : "No due date"}</p><p><b>Decision:</b> {milestone.decisionRequired ?? "Not recorded"}</p><p>{milestone.commentary}</p></div></li>)}</ul>}
+            <div className="report-section__heading"><div><p className="eyebrow">Commitments</p><h2 id="report-milestone-title">Milestone exceptions</h2></div><span>{formatCount(report.milestoneExceptions.length, "exception")}</span></div>
+            {report.milestoneExceptions.length === 0 ? <p>No milestone exception is recorded.</p> : <ul className="report-record-list">{report.milestoneExceptions.map((milestone) => <li key={milestone.id}><AlertTriangle size={18} aria-hidden="true" /><div><strong>{milestone.name} · {formatCount(milestone.varianceDays, "day", true)} · {plain(milestone.status)}</strong><span>{milestone.owner} · baseline {formatDate(milestone.baselineDate)} · previous {formatDate(milestone.previousForecastDate)} · current {formatDate(milestone.forecastDate)}{milestone.actualDate ? ` · actual ${formatDate(milestone.actualDate)}` : ""}</span><p><b>Forecast movement:</b> {formatCount(milestone.movementDays, "day", true)} · dependency evidence {milestone.dependencyQuality}{milestone.dependencyIssues.length > 0 ? ` (${milestone.dependencyIssues.join(", ")})` : ""}</p><p><b>Cause:</b> {milestone.cause ?? "Not recorded"}</p><p><b>Recovery:</b> {milestone.recoveryAction ?? "Not recorded"}</p><p><b>Owner / due:</b> {milestone.actionOwner ?? "Not recorded"} · {milestone.actionDueDate ? formatDate(milestone.actionDueDate) : "No due date"}</p><p><b>Decision:</b> {milestone.decisionRequired ?? "Not recorded"}</p><p>{milestone.commentary}</p></div></li>)}</ul>}
           </section>
 
           <section className="report-section report-two-column" aria-label="Risk and decision exceptions">
-            <div><p className="eyebrow">Residual exposure</p><h2>Top risks and control exceptions</h2>{report.topRisks.length === 0 ? <p>No active risk exception is recorded.</p> : <ol className="report-compact-list">{report.topRisks.map((risk) => <li key={risk.id}><strong>{risk.id} · {risk.title}</strong><span>{risk.owner} · score {riskExposure(risk, "residual").score} · trigger {risk.triggerStatus} · control {risk.controlEffectiveness} · decision {risk.disposition ?? "not recorded"}</span></li>)}</ol>}</div>
+            <div><p className="eyebrow">Residual exposure</p><h2>Top risks and control exceptions</h2>{report.topRisks.length === 0 ? <p>No active risk exception is recorded.</p> : <ol className="report-compact-list">{report.topRisks.map((risk) => <li key={risk.id}><strong>{risk.id} · {risk.title}</strong><span>{risk.owner} · score {riskExposure(risk, "residual").score} · trigger {plain(risk.triggerStatus)} · control {plain(risk.controlEffectiveness)} · decision {plain(risk.disposition ?? "not recorded")}</span></li>)}</ol>}</div>
             <div><p className="eyebrow">Leadership input</p><h2>Decisions required</h2>{report.changeDecisions.length === 0 ? <p>No submitted change decision is due.</p> : <ol className="report-compact-list">{report.changeDecisions.map((change) => <li key={change.id}><strong>{change.id} · {change.title}</strong><span>{change.decisionOwner ?? "Authority not supplied"} · required {formatDate(change.requiredBy)} · {formatCurrency(change.costImpact)}</span></li>)}</ol>}</div>
           </section>
 
           <section className="report-section" aria-labelledby="report-actions-title">
-            <div className="report-section__heading"><div><p className="eyebrow">Next period</p><h2 id="report-actions-title">Owned corrective actions</h2></div><span>{report.actions.length} signed actions</span></div>
+            <div className="report-section__heading"><div><p className="eyebrow">Next period</p><h2 id="report-actions-title">Owned corrective actions</h2></div><span>{formatCount(report.actions.length, "signed action")}</span></div>
             {report.actions.length === 0 ? <p>No publishable action is available until current variance analyses are signed.</p> : <TableScroll label="Corrective actions for the next period"><table><caption>Corrective actions for the next period</caption><thead><tr><th scope="col">Scope</th><th scope="col">Action</th><th scope="col">Owner</th><th scope="col">Due</th><th scope="col">Status / evidence</th></tr></thead><tbody>{report.actions.map((action) => <tr key={action.scopeId}><th scope="row">{action.scopeId}</th><td>{action.action}</td><td>{action.owner}</td><td>{formatDate(action.dueDate)}</td><td><span className="table-primary">{action.status}</span><span className="table-secondary">{action.evidence}</span></td></tr>)}</tbody></table></TableScroll>}
           </section>
 
@@ -695,8 +699,8 @@ function ReportWorkspace({
               <div><span>Incorporated in active baseline</span><strong>{formatCurrency(report.baseline.incorporatedInActiveBaseline)}</strong></div>
               <div><span>Expected current BAC</span><strong>{report.baseline.expectedActiveBac === null ? "Unavailable" : formatCurrency(report.baseline.expectedActiveBac)}</strong><small>{report.baseline.reconciliationVariance === null ? "Not calculated" : `${formatCurrency(report.baseline.reconciliationVariance)} difference`}</small></div>
               <div><span>Approved, not incorporated</span><strong>{formatCurrency(report.baseline.approvedNotIncorporated)}</strong></div>
-              <div><span>Expected / active finish</span><strong>{report.baseline.expectedBaselineFinish === null ? "Unavailable" : formatDate(report.baseline.expectedBaselineFinish)}</strong><small>{formatDate(report.baseline.activeBaselineFinish)} active · {report.baseline.scheduleVarianceDays ?? "?"} days difference</small></div>
-              <div><span>Historical PV / EV / AC</span><strong>{report.baseline.historicalPerformancePreserved ? "Preserved" : "Rewritten — blocked"}</strong><small>{report.baseline.effectiveChangeIds.length} effective changes</small></div>
+              <div><span>Expected / active finish</span><strong>{report.baseline.expectedBaselineFinish === null ? "Unavailable" : formatDate(report.baseline.expectedBaselineFinish)}</strong><small>{formatDate(report.baseline.activeBaselineFinish)} active · {report.baseline.scheduleVarianceDays === null || report.baseline.scheduleVarianceDays === undefined ? "difference not calculated" : `${formatCount(report.baseline.scheduleVarianceDays, "day")} difference`}</small></div>
+              <div><span>Historical PV / EV / AC</span><strong>{report.baseline.historicalPerformancePreserved ? "Preserved" : "Rewritten — blocked"}</strong><small>{formatCount(report.baseline.effectiveChangeIds.length, "effective change")}</small></div>
               <div><span>Other referenced baselines</span><strong>{report.baseline.otherBaselineVersions.length === 0 ? "None" : report.baseline.otherBaselineVersions.join(", ")}</strong></div>
             </div>
             {report.baseline.changeComparisons.length > 0 ? <TableScroll label="Pre-change variance retained after implementation"><table><caption>Pre-change variance retained after implementation</caption><thead><tr><th scope="col">Change</th><th scope="col">Effective</th><th scope="col">Versions</th><th scope="col">Pre-change SV / CV</th><th scope="col">Post-change SV / CV</th></tr></thead><tbody>{report.baseline.changeComparisons.map((comparison) => <tr key={comparison.changeId}><th scope="row">{comparison.changeId}</th><td>{formatDate(comparison.effectiveDate)}</td><td>{comparison.fromVersion} → {comparison.toVersion}</td><td>{formatCurrency(comparison.preChange.metrics.sv)} / {formatCurrency(comparison.preChange.metrics.cv)}</td><td>{formatCurrency(comparison.postChange.metrics.sv)} / {formatCurrency(comparison.postChange.metrics.cv)}</td></tr>)}</tbody></table></TableScroll> : null}
