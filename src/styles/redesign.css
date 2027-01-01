@@ -219,3 +219,6 @@ h1, h2, h3 { font-family: var(--serif); letter-spacing: -0.01em; color: var(--in
 .filter-bar input[type="search"] { width: 100%; min-height: 44px; padding: 0.5rem 0.72rem; border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
 @media (min-width: 901px) { .risk-filter-grid { grid-template-columns: repeat(6, minmax(110px, 1fr)) auto; } }
 .import-receipt__actions { display: grid; gap: 8px; }
+.decisions__text { color: inherit; text-underline-offset: 0.18em; text-decoration-color: var(--border-strong); }
+.decisions__text:hover { text-decoration-color: currentColor; }
+.decisions__due.is-out { color: var(--adverse); }

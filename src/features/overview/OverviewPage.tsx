@@ -17,13 +17,20 @@ import {
   cumulativePerformanceForScope,
   resolveWorkPackageScope,
 } from "../../domain/viewModels/projectPerformance";
-import { buildWeeklyPosition } from "../../domain/viewModels/weeklyPosition";
+import { buildWeeklyPosition, type Decision } from "../../domain/viewModels/weeklyPosition";
 import { formatCompactCurrency, formatCount, formatDate, formatShortDate } from "../../utils/format";
 import { PublicDemoPanel } from "../demo/PublicDemoPanel";
 import { AssessmentForm } from "./AssessmentForm";
 import { TableScroll } from "../../components/TableScroll";
 
 const idx = (v: number | null | undefined) => (v === null || v === undefined ? "–" : v.toFixed(2));
+
+const decisionPage: Record<Decision["source"], string> = {
+  tolerance: "/schedule-cost",
+  change: "/changes",
+  "key-date": "/milestones",
+  "early-warning": "/risks",
+};
 
 export function OverviewPage() {
   const { selectedWorkPackage, milestones, changes } = useProjectStore();
@@ -123,7 +130,7 @@ export function OverviewPage() {
             <div className="empty-inline">
               <p>
                 <strong>Not assessed yet.</strong> Delivery confidence is a judgement made on the evidence, so a person
-                records it with a reason. The evidence is on the right.
+                records it with a reason. The evidence is on this page.
               </p>
               <button type="button" className="button button--primary" onClick={() => setEditing(true)}>
                 Record the assessment
@@ -142,9 +149,13 @@ export function OverviewPage() {
             <ul>
               {position.decisions.map((d) => (
                 <li key={d.key}>
-                  <span className="decisions__text">{d.text}</span>
+                  <Link className="decisions__text" to={decisionPage[d.source]}>{d.text}</Link>
                   <span className="decisions__who">{d.who}</span>
-                  <span className="decisions__due">{d.due ? `by ${formatDate(d.due)}` : ""}</span>
+                  {d.due && d.due < snapshot.project.reportingDate ? (
+                    <span className="decisions__due is-out">overdue since {formatDate(d.due)}</span>
+                  ) : (
+                    <span className="decisions__due">{d.due ? `by ${formatDate(d.due)}` : ""}</span>
+                  )}
                 </li>
               ))}
             </ul>
