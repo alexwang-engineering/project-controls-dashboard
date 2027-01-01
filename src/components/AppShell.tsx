@@ -66,6 +66,10 @@ export function AppShell() {
     }
   }, [effectiveScope, repairSelectedWorkPackage, selectedWorkPackage, snapshot]);
 
+  // Until the stored project has been read, a page would wrongly ask for an import.
+  const waiting =
+    status === "loading" && snapshot === undefined && data.every(({ to }) => to !== pathname);
+
   const sourceLabel =
     status === "loading"
       ? "Loading local data"
@@ -145,9 +149,13 @@ export function AppShell() {
             <strong>The saved key dates, risks and changes could not be read.</strong> Nothing was deleted. Reload the page before adding anything. {registerPersistenceError}
           </div>
         ) : null}
-        <ErrorBoundary key={pathname}>
-          <Outlet />
-        </ErrorBoundary>
+        {waiting ? (
+          <div className="route-loading" role="status">Opening your project…</div>
+        ) : (
+          <ErrorBoundary key={pathname}>
+            <Outlet />
+          </ErrorBoundary>
+        )}
       </main>
     </div>
   );

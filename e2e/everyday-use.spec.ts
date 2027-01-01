@@ -23,3 +23,19 @@ test("starts each page at its top and names it in the browser tab", async ({ pag
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page).toHaveTitle("Import data · Project Controls");
 });
+
+test("never asks for an import while the saved project is still opening", async ({ page }) => {
+  await importControlledProject(page);
+  await page.addInitScript(() => {
+    const seen = window as unknown as { askedForImport?: boolean };
+    new MutationObserver(() => {
+      if (/Import project data|Import schedule and cost/.test(document.body?.textContent ?? "")) seen.askedForImport = true;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  for (const [route, heading] of [["/report", "Weekly management report"], ["/schedule-cost", "Performance"]] as const) {
+    await page.goto(route);
+    await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+    await expect(page.getByText(/^Data date /).first()).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { askedForImport?: boolean }).askedForImport)).toBeUndefined();
+  }
+});
