@@ -31,6 +31,8 @@ const envelope = {
     riskAppetiteHistory: [],
     varianceAnalyses: [{ recordId: "SIGNED-1" }, { recordId: "SIGNED-2" }],
     reportPublications: [{ recordId: "REPORT-1" }],
+    positionAssessments: [{ revision: 1 }],
+    earlyWarningRegisters: [{ revision: 2, warnings: [{}, {}] }, { revision: 1, warnings: [{}] }],
   },
 } as unknown as BackupEnvelope;
 
@@ -140,6 +142,8 @@ describe("settings and data page", () => {
         "2 signed variance analyses · 1 published report revision (1 already on this device)",
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText("Early warnings").nextElementSibling).toHaveTextContent("2 warnings");
+    expect(screen.getByText("Delivery confidence assessments").nextElementSibling).toHaveTextContent("1");
     const commit = screen.getByRole("button", { name: "Commit atomic restore" });
     expect(commit).toBeDisabled();
     await user.click(

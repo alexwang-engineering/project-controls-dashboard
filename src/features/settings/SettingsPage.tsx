@@ -354,7 +354,7 @@ export function SettingsPage({
 
       {preview ? (
         <section className="panel restore-preview" aria-labelledby="restore-preview-title">
-          <div className="panel__header"><div><p className="eyebrow">Restore preview</p><h2 id="restore-preview-title">Validated backup is ready for confirmation</h2><p className="panel__description">Source generation {preview.envelope.dataset.activeImportId}; restore generation {preview.prepared.manifest.importId}.</p></div><span className="delivery-state">{preview.issues.filter((issue) => issue.severity === "warning").length} warnings</span></div>
+          <div className="panel__header"><div><p className="eyebrow">Restore preview</p><h2 id="restore-preview-title">Validated backup is ready for confirmation</h2><p className="panel__description">Source generation {preview.envelope.dataset.activeImportId}; restore generation {preview.prepared.manifest.importId}.</p></div><span className="delivery-state">{preview.issues.filter((issue) => issue.severity === "warning").length} {preview.issues.filter((issue) => issue.severity === "warning").length === 1 ? "warning" : "warnings"}</span></div>
           <dl className="settings-meta-grid">
             <div><dt>Project</dt><dd>{preview.envelope.dataset.manifest.projectId}</dd></div>
             <div><dt>Baseline</dt><dd>{preview.envelope.dataset.manifest.baselineVersion}</dd></div>
@@ -362,6 +362,9 @@ export function SettingsPage({
             <div><dt>Accepted rows</dt><dd>{preview.envelope.dataset.manifest.totals.acceptedRows}</dd></div>
             <div><dt>Management records</dt><dd>{preview.envelope.applicationRecords.managementRegister === null ? "No register snapshot" : `${preview.envelope.applicationRecords.managementRegister.snapshot.milestones.length} milestones · ${preview.envelope.applicationRecords.managementRegister.snapshot.risks.length} risks · ${preview.envelope.applicationRecords.managementRegister.snapshot.changes.length} changes`}</dd></div>
             <div><dt>Risk appetite</dt><dd>{preview.envelope.applicationRecords.riskAppetiteHistory.length} authorised revision{preview.envelope.applicationRecords.riskAppetiteHistory.length === 1 ? "" : "s"}</dd></div>
+            <div><dt>Delivery confidence assessments</dt><dd>{preview.envelope.applicationRecords.positionAssessments?.length || "None in this backup"}</dd></div>
+            <div><dt>Early warnings</dt><dd>{preview.envelope.applicationRecords.earlyWarningRegisters?.length ? plural(preview.envelope.applicationRecords.earlyWarningRegisters.reduce((latest, row) => (row.revision > latest.revision ? row : latest)).warnings.length, "warning", "warnings") : "None in this backup"}</dd></div>
+            <div><dt>Backup made</dt><dd>{formatTimestamp(preview.envelope.exportedAt)}</dd></div>
             <div><dt>Signed evidence</dt><dd>{signedEvidenceSummary(preview)}</dd></div>
           </dl>
           <label className="confirmation-check"><input type="checkbox" checked={restoreConfirmed} onChange={(event) => setRestoreConfirmed(event.target.checked)} /><span>I understand this will create and activate a new immutable generation; the current generation remains in history.</span></label>
