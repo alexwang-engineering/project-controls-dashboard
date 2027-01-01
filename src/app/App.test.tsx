@@ -157,6 +157,23 @@ describe("project controls application", () => {
     );
   });
 
+  it("says on every page when a register change was not saved", async () => {
+    window.history.replaceState({}, "", "/changes");
+    useProjectStore.setState({
+      registerPersistenceStatus: "error",
+      registerPersistenceError: "The disk is full.",
+    });
+    render(<App />);
+    await screen.findByRole("heading", { name: "Change control", level: 1 });
+    const alert = screen.getByText(/not saved/).closest("[role=alert]");
+    expect(alert).toHaveTextContent("The disk is full.");
+    expect(screen.getByRole("button", { name: "Try saving again" })).toBeInTheDocument();
+    useProjectStore.setState({
+      registerPersistenceStatus: "idle",
+      registerPersistenceError: undefined,
+    });
+  });
+
   it("navigates to the risk register and exposes the heatmap as a table", async () => {
     const user = userEvent.setup();
     render(<App />);
