@@ -206,4 +206,12 @@ describe("everyday register use", () => {
     expect(confirm).toHaveBeenCalledOnce();
     confirm.mockRestore();
   });
+
+  it("opens a risk from the list of exceptions", async () => {
+    const user = userEvent.setup();
+    useProjectStore.setState({ risks: [{ ...demoSnapshot.risks[0]!, id: "R-9", status: "active", triggerStatus: "breached" }] });
+    render(<RisksPage />);
+    await user.click(screen.getByRole("button", { name: "Review risk R-9" }));
+    expect(screen.getByRole("heading", { name: "Edit risk R-9" })).toBeInTheDocument();
+  });
 });

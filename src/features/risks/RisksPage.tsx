@@ -531,6 +531,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
               <li key={risk.id}>
                 <strong>{risk.id} · {risk.title}</strong>
                 <span>{exceptionText(risk, flags).join(" · ")}</span>
+                <button className="button button--secondary" type="button" data-leaves-form aria-label={`Review risk ${risk.id}`} onClick={() => { setEditing(risk); setIsAdding(false); setFormError(""); }}>Review</button>
               </li>
             ))}
           </ul>
