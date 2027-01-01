@@ -63,6 +63,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   writes statuses in plain words.
 - The unused chart library was removed, which also removes its known
   vulnerability; the test-only parse5 was updated for the same reason.
+- Settings says when there are changes that no backup contains, and a restore
+  preview lists assessments and early warnings.
+- Change requests and key dates can be searched; overdue treatments and
+  decisions are marked in the tables.
+- Escape closes a register form, asking first when something was typed.
+- An index printed as 1.000 is no longer marked adverse, and the key date chart
+  stays readable on a phone.
 - Failed GitHub Pages deployments are retried once after 60 seconds (#25).
 
 ### Security
