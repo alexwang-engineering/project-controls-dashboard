@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { NavLink, Outlet, useLocation, useNavigationType } from "react-router";
 import { retryRegisterSave, useProjectStore } from "../app/store";
 import { useProjectPerformance } from "../app/useProjectPerformance";
 import { resolveWorkPackageScope } from "../domain/viewModels/projectPerformance";
@@ -36,7 +36,17 @@ export function AppShell() {
   const { snapshot, status, error } = useProjectPerformance();
   const { pathname } = useLocation();
   const effectiveScope = snapshot ? resolveWorkPackageScope(snapshot, selectedWorkPackage) : "all";
+  const navigation = useNavigationType();
   const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const page = [...controls, ...data].find(({ to }) => to === pathname)?.label;
+    document.title = page ? `${page} · Project Controls` : "Project Controls Dashboard";
+    // A new page starts at its top. Back and forward keep the browser's own position.
+    if (navigation !== "POP") {
+      document.documentElement.scrollTo?.({ top: 0, behavior: "instant" });
+    }
+  }, [navigation, pathname]);
 
   // On a phone the links are one scrolling row: keep the current page's link in view.
   useEffect(() => {
