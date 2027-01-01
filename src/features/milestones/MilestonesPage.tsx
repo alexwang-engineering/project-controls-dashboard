@@ -72,13 +72,11 @@ export function MilestonesPage() {
         ? milestone.status
         : milestoneStatusAt(milestone, activeReportingDate),
   }));
-  const scopedMilestones = derivedMilestones
-    .filter(
-      (milestone) =>
-        selectedWorkPackage === "all" ||
-        milestone.wbsId === selectedWorkPackage,
-    )
-    .filter((milestone) => {
+  const inScope = derivedMilestones.filter(
+    (milestone) =>
+      selectedWorkPackage === "all" || milestone.wbsId === selectedWorkPackage,
+  );
+  const scopedMilestones = inScope.filter((milestone) => {
       if (filter === "exceptions") {
         return isAdverseMilestoneStatus(milestone.status);
       }
@@ -94,14 +92,14 @@ export function MilestonesPage() {
       }
       return true;
     });
-  const completed = derivedMilestones.filter((item) => item.actualDate).length;
-  const adverse = derivedMilestones.filter((item) =>
+  const completed = inScope.filter((item) => item.actualDate).length;
+  const adverse = inScope.filter((item) =>
     isAdverseMilestoneStatus(item.status),
   ).length;
-  const recoveryIncomplete = derivedMilestones.filter(
+  const recoveryIncomplete = inScope.filter(
     (item) => missingMilestoneRecoveryFields(item).length > 0,
   ).length;
-  const nextCommitment = [...derivedMilestones]
+  const nextCommitment = [...inScope]
     .filter(({ actualDate }) => actualDate === undefined)
     .sort((left, right) => left.forecastDate.localeCompare(right.forecastDate))[0];
   const scheduleMilestones = snapshot?.activities.filter(
@@ -222,7 +220,7 @@ export function MilestonesPage() {
         ]}
       />
 
-      {snapshot ? <KeyDateSlipChart milestones={scopedMilestones} dataDate={snapshot.project.reportingDate} /> : null}
+      {snapshot ? <KeyDateSlipChart milestones={inScope} dataDate={snapshot.project.reportingDate} /> : null}
 
       {editorOpen ? (
         <RegisterEditor
@@ -259,7 +257,7 @@ export function MilestonesPage() {
       ) : null}
 
       <section className="summary-strip milestone-summary" aria-label="Milestone summary">
-        <div><span>Milestones recorded</span><strong>{derivedMilestones.length}</strong></div>
+        <div><span>Milestones recorded</span><strong>{inScope.length}</strong></div>
         <div><span>Completed</span><strong>{completed}</strong></div>
         <div><span>Exceptions</span><strong>{adverse}</strong></div>
         <div><span>Recovery incomplete</span><strong>{recoveryIncomplete}</strong></div>

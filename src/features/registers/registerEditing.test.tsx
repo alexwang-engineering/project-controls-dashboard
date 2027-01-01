@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useProjectStore } from "../../app/store";
 import { demoSnapshot } from "../../data/demo";
+import { MilestonesPage } from "../milestones/MilestonesPage";
 import { RisksPage } from "../risks/RisksPage";
 
 describe("everyday register use", () => {
@@ -58,5 +59,23 @@ describe("everyday register use", () => {
     expect(screen.getByRole("heading", { name: `Edit risk ${demoSnapshot.risks[0]!.id}` })).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(edit).toHaveFocus();
+  });
+
+  it("counts only the key dates in the chosen work package, whatever the table filter", async () => {
+    const user = userEvent.setup();
+    const wbsId = demoSnapshot.milestones[0]!.wbsId;
+    const expected = demoSnapshot.milestones.filter((item) => item.wbsId === wbsId).length;
+    useProjectStore.setState({ selectedWorkPackage: wbsId });
+    render(<MilestonesPage />);
+
+    const summary = screen.getByRole("region", { name: "Milestone summary" });
+    expect(within(summary).getByText("Milestones recorded").parentElement).toHaveTextContent(
+      `Milestones recorded${expected}`,
+    );
+    const chart = screen.getByRole("img", { name: "Key dates from baseline to forecast" });
+    const lanes = chart.querySelectorAll("circle").length;
+    expect(lanes).toBe(expected);
+    await user.click(screen.getByRole("button", { name: "Next 30 days" }));
+    expect(chart.querySelectorAll("circle")).toHaveLength(expected);
   });
 });
