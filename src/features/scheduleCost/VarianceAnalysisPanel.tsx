@@ -15,7 +15,7 @@ import {
   type SignOffVarianceAnalysisInput,
   type VarianceAnalysisContextState,
 } from "../../repositories/varianceAnalysisRepository";
-import { formatCurrency, formatDate, formatIndex } from "../../utils/format";
+import { formatCount, formatCurrency, formatDate, formatIndex } from "../../utils/format";
 import { TableScroll } from "../../components/TableScroll";
 
 export interface VarianceAnalysisPanelDependencies {
@@ -116,7 +116,13 @@ export function VarianceAnalysisPanel({
       validateVarianceAnalysisForSignOff(details, context.reportingPeriod),
     [context.reportingPeriod, details],
   );
-  const fieldErrors = validation.success ? {} : validation.fieldErrors;
+  const allErrors: Partial<Record<keyof VarianceAnalysisDetails, string>> =
+    validation.success ? {} : validation.fieldErrors;
+  // A fresh form is not wrong yet: mark an empty field only once a draft has been saved.
+  const fieldErrors: typeof allErrors =
+    savedDraft === undefined
+      ? Object.fromEntries(Object.entries(allErrors).filter(([field]) => details[field as keyof VarianceAnalysisDetails] !== ""))
+      : allErrors;
   const savedDetails = savedDraft?.details;
   const isDirty =
     savedDraft === undefined ||
@@ -403,7 +409,7 @@ export function VarianceAnalysisPanel({
                   ? isDirty
                     ? "Complete analysis; save the current facts before sign-off."
                     : "Complete saved draft is ready for immutable sign-off."
-                  : `${String(countErrors(fieldErrors))} required field${countErrors(fieldErrors) === 1 ? "" : "s"} still need attention.`}
+                  : `${formatCount(countErrors(allErrors), "required field")} still ${countErrors(allErrors) === 1 ? "needs" : "need"} attention.`}
               </strong>
               <span>
                 Signing freezes this revision. Later updates create another revision rather than changing history.
