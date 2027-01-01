@@ -214,4 +214,14 @@ describe("everyday register use", () => {
     await user.click(screen.getByRole("button", { name: "Review risk R-9" }));
     expect(screen.getByRole("heading", { name: "Edit risk R-9" })).toBeInTheDocument();
   });
+
+  it("offers owners and categories already in the register", async () => {
+    const user = userEvent.setup();
+    const risk = demoSnapshot.risks[0]!;
+    useProjectStore.setState({ risks: [{ ...risk, id: "R-1", owner: "Ben" }, { ...risk, id: "R-2", owner: "Ada" }, { ...risk, id: "R-3", owner: "Ben" }] });
+    render(<RisksPage />);
+    await user.click(screen.getByRole("button", { name: "Add risk" }));
+    const list = document.getElementById(screen.getByLabelText("Owner").getAttribute("list")!)!;
+    expect([...list.querySelectorAll("option")].map((option) => option.value)).toEqual(["Ada", "Ben"]);
+  });
 });

@@ -28,6 +28,7 @@ import type {
 import { formatDate } from "../../utils/format";
 import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
+import { KnownValuesField } from "../registers/KnownValuesField";
 import { WorkPackageField } from "../registers/WorkPackageField";
 import { nextRegisterId } from "../registers/nextRegisterId";
 import { RiskHeatmap, type RiskHeatmapCell } from "./RiskHeatmap";
@@ -427,8 +428,8 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
           <label>Risk ID<input name="id" required defaultValue={editing?.id ?? nextRegisterId(risks.map(({ id }) => id), "R-001")} placeholder="R-001" /></label>
           <label>Risk title<input name="title" required defaultValue={editing?.title ?? ""} /></label>
           <WorkPackageField defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} />
-          <label>Owner<input name="owner" required defaultValue={editing?.owner ?? ""} /></label>
-          <label>Category<input name="category" required defaultValue={editing?.category ?? ""} /></label>
+          <KnownValuesField label="Owner" name="owner" required values={risks.map((risk) => risk.owner)} defaultValue={editing?.owner ?? ""} />
+          <KnownValuesField label="Category" name="category" required values={risks.map((risk) => risk.category)} defaultValue={editing?.category ?? ""} />
           <label>Status<select name="status" defaultValue={editing?.status ?? "active"}><option value="active">Active</option><option value="closed">Closed</option></select></label>
           <label>Objective threatened<select name="objective" defaultValue={editing?.objective ?? "schedule"}><option value="safety-quality">Safety / quality</option><option value="schedule">Schedule</option><option value="cost">Cost</option><option value="operational-readiness">Operational readiness</option></select></label>
 

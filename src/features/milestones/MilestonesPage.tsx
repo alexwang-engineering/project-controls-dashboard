@@ -22,6 +22,7 @@ import type { MetricStatus, Milestone, MilestoneStatus } from "../../domain/type
 import { formatCount, formatDate } from "../../utils/format";
 import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
+import { KnownValuesField } from "../registers/KnownValuesField";
 import { WorkPackageField } from "../registers/WorkPackageField";
 import { nextRegisterId } from "../registers/nextRegisterId";
 import { TableScroll } from "../../components/TableScroll";
@@ -264,7 +265,7 @@ export function MilestonesPage() {
           <label>Milestone ID<input name="id" required defaultValue={editing?.id ?? nextRegisterId(milestones.filter(({ id, sourceActivityId }) => id !== sourceActivityId).map(({ id }) => id), "M-001")} placeholder="M-001" /></label>
           <label>Milestone name<input name="name" required defaultValue={editing?.name ?? ""} /></label>
           <WorkPackageField defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} />
-          <label>Owner<input name="owner" required defaultValue={editing?.owner ?? ""} /></label>
+          <KnownValuesField label="Owner" name="owner" required values={milestones.map((milestone) => milestone.owner)} defaultValue={editing?.owner ?? ""} />
           <label>Source activity ID (optional)<input name="sourceActivityId" defaultValue={editing?.sourceActivityId ?? ""} placeholder="A-036" /></label>
           <label>Baseline date<input name="baselineDate" type="date" required defaultValue={editing?.baselineDate ?? ""} /></label>
           <label>Previous forecast date<input name="previousForecastDate" type="date" required defaultValue={editing?.previousForecastDate ?? ""} /></label>
@@ -276,7 +277,7 @@ export function MilestonesPage() {
             <div className="register-form-grid register-form-grid--nested">
               <label className="register-form-field--wide">Cause of movement<textarea name="cause" rows={2} defaultValue={editing?.cause ?? ""} /></label>
               <label className="register-form-field--wide">Recovery action<textarea name="recoveryAction" rows={2} defaultValue={editing?.recoveryAction ?? ""} /></label>
-              <label>Recovery owner<input name="actionOwner" defaultValue={editing?.actionOwner ?? ""} /></label>
+              <KnownValuesField label="Recovery owner" name="actionOwner" values={milestones.flatMap((milestone) => [milestone.actionOwner, milestone.owner])} defaultValue={editing?.actionOwner ?? ""} />
               <label>Recovery due date<input name="actionDueDate" type="date" defaultValue={editing?.actionDueDate ?? ""} /></label>
               <label className="register-form-field--wide">Management decision required<textarea name="decisionRequired" rows={2} defaultValue={editing?.decisionRequired ?? ""} /></label>
             </div>
