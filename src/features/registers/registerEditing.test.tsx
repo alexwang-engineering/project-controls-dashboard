@@ -238,4 +238,15 @@ describe("everyday register use", () => {
     expect(screen.getByRole("row", { name: /Roof sealed/ })).toHaveTextContent("Action overdue since 10 Jun 2026");
     expect(screen.getByRole("row", { name: /Power on/ })).not.toHaveTextContent("overdue since");
   });
+
+  it("offers to clear risk filters only when one is set", async () => {
+    const user = userEvent.setup();
+    useProjectStore.setState({ risks: [{ ...demoSnapshot.risks[0]!, status: "active" }] });
+    render(<RisksPage />);
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Find a risk"), "nothing like this");
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Show all active risks" }));
+    expect(screen.getByText("1 of 1 risks shown")).toBeInTheDocument();
+  });
 });

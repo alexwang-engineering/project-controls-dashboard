@@ -264,6 +264,8 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
     }
   };
 
+  const filtered =
+    query !== "" || owner !== "all" || category !== "all" || status !== "active" || rating !== "all" || selectedCell !== undefined;
   const clearFilters = () => {
     setQuery("");
     setOwner("all");
@@ -497,7 +499,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
           <label>Category filter<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
           <label>Status filter<select value={status} onChange={(event) => setStatus(event.target.value)}><option value="active">Active</option><option value="closed">Closed</option><option value="all">All statuses</option></select></label>
           <label>Rating filter<select value={rating} onChange={(event) => setRating(event.target.value)}><option value="all">All ratings</option><option value="critical">Critical</option><option value="high">High</option><option value="moderate">Moderate</option><option value="low">Low</option></select></label>
-          <button className="button button--secondary" type="button" onClick={clearFilters}>Clear filters</button>
+          <button className="button button--secondary" type="button" disabled={!filtered} onClick={clearFilters}>Clear filters</button>
           <p aria-live="polite">{filteredRisks.length} of {scopeRisks.length} risks shown</p>
         </div>
       </section>
@@ -551,7 +553,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
         {risks.length === 0 ? (
           <div className="register-empty"><strong>No risks have been entered.</strong><span>Use Add risk to create and control the first uncertainty.</span></div>
         ) : filteredRisks.length === 0 ? (
-          <div className="register-empty"><strong>No risks match the global scope and current filters.</strong><span>Clear the work-package scope or change a local filter to restore records.</span></div>
+          <div className="register-empty"><strong>No risks match the global scope and current filters.</strong><span>Clear the work-package scope or change a local filter to restore records.</span>{filtered ? <button className="button button--secondary" type="button" onClick={clearFilters}>Show all active risks</button> : null}</div>
         ) : (
           <TableScroll label="Filtered project risk register">
             <table>
