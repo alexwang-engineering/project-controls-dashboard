@@ -27,7 +27,7 @@ const idx = (v: number | null | undefined) => (v === null || v === undefined ? "
 
 export function OverviewPage() {
   const { selectedWorkPackage, milestones, changes } = useProjectStore();
-  const { assessment, warnings } = usePositionStore();
+  const { assessment, assessmentHistory, warnings } = usePositionStore();
   const { snapshot, status, error } = useProjectPerformance();
   const [editing, setEditing] = useState(false);
 
@@ -104,6 +104,18 @@ export function OverviewPage() {
                   Record a new assessment
                 </button>
               </p>
+              {assessmentHistory.length > 1 ? (
+                <details className="dca__history">
+                  <summary>Earlier assessments ({assessmentHistory.length - 1})</summary>
+                  <ol>
+                    {assessmentHistory.slice(1).map((past) => (
+                      <li key={past.revision}>
+                        <b>{deliveryConfidenceLabel[past.rating]}</b>, {formatDate(past.assessedOn)}, {past.assessedBy}. {past.reason}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ) : null}
             </>
           ) : editing ? (
             <AssessmentForm onDone={() => setEditing(false)} previous={assessment} />
