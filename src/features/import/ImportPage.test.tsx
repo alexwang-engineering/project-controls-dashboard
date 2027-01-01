@@ -2,6 +2,7 @@ import { IDBKeyRange, indexedDB } from "fake-indexeddb";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
 import { DatasetRepository } from "../../repositories/datasetRepository";
 import { ProjectControlsDb } from "../../repositories/db";
 import { ImportRepository } from "../../repositories/importRepository";
@@ -63,7 +64,7 @@ describe("import page", () => {
 
   it("starts without a demo shortcut and commits explicitly selected input files", async () => {
     const user = userEvent.setup();
-    render(<ImportPage dependencies={dependencies} />);
+    render(<MemoryRouter><ImportPage dependencies={dependencies} /></MemoryRouter>);
 
     expect(
       screen.getByRole("heading", { name: "Import and data quality", level: 1 }),
@@ -95,7 +96,7 @@ describe("import page", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getAllByText("1020")).toHaveLength(2);
-    expect(screen.getByText("2026-06-14")).toBeInTheDocument();
+    expect(screen.getByText("14 Jun 2026")).toBeInTheDocument();
     const commitButton = screen.getByRole("button", {
       name: "Commit validated import",
     });
@@ -148,7 +149,7 @@ describe("import page", () => {
       { type: "text/csv" },
     );
     const user = userEvent.setup();
-    render(<ImportPage dependencies={dependencies} />);
+    render(<MemoryRouter><ImportPage dependencies={dependencies} /></MemoryRouter>);
 
     await user.upload(screen.getByLabelText("Schedule CSV"), changedSchedule);
     await user.upload(

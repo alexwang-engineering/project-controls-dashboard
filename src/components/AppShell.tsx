@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
-import { useProjectStore } from "../app/store";
+import { NavLink, Outlet, useLocation, useNavigationType } from "react-router";
+import { retryRegisterSave, useProjectStore } from "../app/store";
 import { useProjectPerformance } from "../app/useProjectPerformance";
 import { resolveWorkPackageScope } from "../domain/viewModels/projectPerformance";
 import { formatDate } from "../utils/format";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 /**
  * Navigation follows APM's description of project controls: time, cost, risk,
@@ -25,12 +26,28 @@ const data = [
 const scopedPaths = ["/", "/schedule-cost", "/milestones", "/risks", "/changes"];
 
 export function AppShell() {
-  const { announcement, selectedWorkPackage, setSelectedWorkPackage, repairSelectedWorkPackage } =
-    useProjectStore();
+  const {
+    announcement,
+    selectedWorkPackage,
+    setSelectedWorkPackage,
+    repairSelectedWorkPackage,
+    registerPersistenceStatus,
+    registerPersistenceError,
+  } = useProjectStore();
   const { snapshot, status, error } = useProjectPerformance();
   const { pathname } = useLocation();
   const effectiveScope = snapshot ? resolveWorkPackageScope(snapshot, selectedWorkPackage) : "all";
+  const navigation = useNavigationType();
   const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const page = [...controls, ...data].find(({ to }) => to === pathname)?.label;
+    document.title = page ? `${page} · Project Controls` : "Project Controls Dashboard";
+    // A new page starts at its top. Back and forward keep the browser's own position.
+    if (navigation !== "POP") {
+      document.documentElement.scrollTo?.({ top: 0, behavior: "instant" });
+    }
+  }, [navigation, pathname]);
 
   // On a phone the links are one scrolling row: keep the current page's link in view.
   useEffect(() => {
@@ -48,6 +65,10 @@ export function AppShell() {
       repairSelectedWorkPackage();
     }
   }, [effectiveScope, repairSelectedWorkPackage, selectedWorkPackage, snapshot]);
+
+  // Until the stored project has been read, a page would wrongly ask for an import.
+  const waiting =
+    status === "loading" && snapshot === undefined && data.every(({ to }) => to !== pathname);
 
   const sourceLabel =
     status === "loading"
@@ -117,7 +138,24 @@ export function AppShell() {
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {announcement}
         </div>
-        <Outlet />
+        {registerPersistenceStatus === "error" ? (
+          <div className="notice notice--error shell__notice" role="alert">
+            <strong>Your last change is on screen but not saved.</strong> {registerPersistenceError}{" "}
+            <button type="button" className="link-button" onClick={retryRegisterSave}>Try saving again</button>
+          </div>
+        ) : null}
+        {registerPersistenceStatus === "load-error" ? (
+          <div className="notice notice--error shell__notice" role="alert">
+            <strong>The saved key dates, risks and changes could not be read.</strong> Nothing was deleted. Reload the page before adding anything. {registerPersistenceError}
+          </div>
+        ) : null}
+        {waiting ? (
+          <div className="route-loading" role="status">Opening your project…</div>
+        ) : (
+          <ErrorBoundary key={pathname}>
+            <Outlet />
+          </ErrorBoundary>
+        )}
       </main>
     </div>
   );

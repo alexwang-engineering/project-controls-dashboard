@@ -147,6 +147,10 @@ describe("versioned backup and validated restore", () => {
     expect((await targetBackups.getLifecycleStatus()).lastRestoreAt).toBe(
       "2026-07-19T11:00:00.000Z",
     );
+    // A project restored a moment ago has nothing newer than its backup.
+    expect((await targetBackups.getLifecycleStatus()).lastChangeAt).toBe(
+      "2026-07-19T11:00:00.000Z",
+    );
   });
 
   it("preserves the active generation when restore fails before pointer flip", async () => {

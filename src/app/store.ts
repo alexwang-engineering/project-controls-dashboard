@@ -26,7 +26,7 @@ export interface SaveRiskAppetiteInput {
   confirmed: boolean;
 }
 
-type PersistenceStatus = "idle" | "loading" | "saving" | "saved" | "error";
+type PersistenceStatus = "idle" | "loading" | "saving" | "saved" | "error" | "load-error";
 
 interface ProjectState extends RegisterState {
   selectedWorkPackage: string;
@@ -131,6 +131,9 @@ const scheduleRegisterPersistence = (
       });
     });
 };
+
+/** Tries again to save what is on screen after a failed save. */
+export const retryRegisterSave = () => scheduleRegisterPersistence("user-update");
 
 const legacyRegisters = (): RegisterState | undefined => {
   if (typeof localStorage === "undefined") return undefined;
@@ -362,7 +365,7 @@ export async function loadProjectManagementControls(
       ...emptyRegisters(),
       registerProjectId: projectId,
       registerRevision: 0,
-      registerPersistenceStatus: "error",
+      registerPersistenceStatus: "load-error",
       registerPersistenceError:
         error instanceof Error
           ? error.message

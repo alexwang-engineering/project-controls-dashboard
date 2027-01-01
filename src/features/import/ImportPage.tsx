@@ -10,6 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { useActiveDataset } from "../../app/ActiveDatasetContext";
 import { PageGuide } from "../../components/PageGuide";
 import { PageHeader } from "../../components/PageHeader";
@@ -18,6 +19,8 @@ import { PERFORMANCE_CSV_HEADERS } from "../../schemas/performanceCsv";
 import { SCHEDULE_CSV_HEADERS } from "../../schemas/scheduleCsv";
 import type { ImportManifest } from "../../schemas/manifest";
 import type { ValidationIssue } from "../../schemas/validationIssue";
+import { downloadText } from "../../utils/downloadCsv";
+import { formatDate } from "../../utils/format";
 import { encodeCsv } from "../../utils/safeCsvExport";
 import {
   buildValidationReportCsv,
@@ -40,38 +43,14 @@ export interface ImportPageDependencies {
   downloadIssues: (issues: readonly ValidationIssue[]) => void;
 }
 
-const downloadIssues = (issues: readonly ValidationIssue[]) => {
-  const blob = new Blob([buildValidationReportCsv(issues)], {
-    type: "text/csv;charset=utf-8",
-  });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = "project-controls-validation-report.csv";
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-};
+const downloadIssues = (issues: readonly ValidationIssue[]) =>
+  downloadText("project-controls-validation-report.csv", buildValidationReportCsv(issues));
 
-const downloadBlankTemplate = (
-  headers: readonly string[],
-  fileName: string,
-) => {
-  const csv = encodeCsv([headers], {
-    columnTrust: headers.map(() => "trusted-scalar" as const),
-  });
-  const url = URL.createObjectURL(
-    new Blob([csv], { type: "text/csv;charset=utf-8" }),
+const downloadBlankTemplate = (headers: readonly string[], fileName: string) =>
+  downloadText(
+    fileName,
+    encodeCsv([headers], { columnTrust: headers.map(() => "trusted-scalar" as const) }),
   );
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-};
 
 const defaultDependencies: ImportPageDependencies = {
   reviewFiles: (schedule, performance) => {
@@ -94,7 +73,8 @@ const defaultDependencies: ImportPageDependencies = {
 
 const fileSize = (bytes: number) => {
   if (bytes < 1024) return String(bytes) + " B";
-  return (bytes / 1024).toFixed(1) + " KB";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / 1024 / 1024).toFixed(1) + " MB";
 };
 
 interface ImportFileFieldProps {
@@ -130,7 +110,9 @@ function ImportFileField({
           id={id}
           type="file"
           accept=".csv,text/csv"
-          onChange={(event) => onChange(event.target.files?.[0])}
+          // Cleared first, so that choosing the same corrected file again counts as a change.
+          onClick={(event) => { event.currentTarget.value = ""; }}
+          onChange={(event) => { if (event.target.files?.[0]) onChange(event.target.files[0]); }}
         />
       </div>
     </div>
@@ -379,7 +361,7 @@ export function ImportPage({
             <h2 id="import-success-title">The validated generation is now active.</h2>
             <p>
               {committed.totals.acceptedRows} records were stored locally for data
-              date {committed.dataDate}. {committed.previousImportId
+              date {formatDate(committed.dataDate)}. {committed.previousImportId
                 ? "The previous active generation was preserved for recovery."
                 : "This is the first controlled active generation."}
             </p>
@@ -389,9 +371,12 @@ export function ImportPage({
               <div><dt>Baseline</dt><dd>{committed.baselineVersion}</dd></div>
             </dl>
           </div>
+          <div className="import-receipt__actions">
+          <Link className="button button--primary" to="/">Open the weekly position</Link>
           <button className="button button--secondary" type="button" onClick={startAgain}>
             <RefreshCw size={17} aria-hidden="true" /> Start another import
           </button>
+          </div>
         </section>
       ) : (
         <>
@@ -507,7 +492,7 @@ export function ImportPage({
                 }</strong></div>
                 <div><span>Blocking issues</span><strong>{blockingIssues.length}</strong></div>
                 <div><span>Warnings</span><strong>{warningIssues.length}</strong></div>
-                <div><span>Data date</span><strong>{review.preview?.dataDate ?? "Unavailable"}</strong></div>
+                <div><span>Data date</span><strong>{review.preview?.dataDate ? formatDate(review.preview.dataDate) : "Unavailable"}</strong></div>
               </div>
 
               <div className={"import-runtime import-runtime--" + review.runtime.mode}>
@@ -566,7 +551,7 @@ export function ImportPage({
                 <fieldset className="confirmation-panel confirmation-panel--attention">
                   <legend>Repeated file control</legend>
                   <p>
-                    {review.duplicateChecksumMatches.length} checksum matches were found in successful import history. The same bytes may be imported only after explicit confirmation.
+                    {review.duplicateChecksumMatches.length === 1 ? "1 file matches one" : `${review.duplicateChecksumMatches.length} files match ones`} already imported successfully. The same bytes may be imported only after explicit confirmation.
                   </p>
                   <label className="confirmation-check">
                     <input

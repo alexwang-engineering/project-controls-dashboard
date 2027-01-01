@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { usePositionStore } from "../../app/positionStore";
+import { useUnsavedWarning } from "../../app/useUnsavedWarning";
 import {
   deliveryConfidenceLabel,
   deliveryConfidenceMeaning,
@@ -29,6 +30,7 @@ export function AssessmentForm({ onDone, previous }: { onDone: () => void; previ
   const [setBy, setSetBy] = useState(previous?.tolerancesSetBy ?? "");
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  useUnsavedWarning(reason.trim() !== "" && !saving);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

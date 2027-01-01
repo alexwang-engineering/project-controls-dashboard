@@ -17,19 +17,28 @@ import {
   cumulativePerformanceForScope,
   resolveWorkPackageScope,
 } from "../../domain/viewModels/projectPerformance";
-import { buildWeeklyPosition } from "../../domain/viewModels/weeklyPosition";
-import { formatCompactCurrency, formatDate, formatShortDate } from "../../utils/format";
+import { buildWeeklyPosition, type Decision } from "../../domain/viewModels/weeklyPosition";
+import { positionSummary } from "../../domain/viewModels/positionSummary";
+import { formatCompactCurrency, formatCount, formatDate, formatShortDate } from "../../utils/format";
 import { PublicDemoPanel } from "../demo/PublicDemoPanel";
 import { AssessmentForm } from "./AssessmentForm";
 import { TableScroll } from "../../components/TableScroll";
 
 const idx = (v: number | null | undefined) => (v === null || v === undefined ? "–" : v.toFixed(2));
 
+const decisionPage: Record<Decision["source"], string> = {
+  tolerance: "/schedule-cost",
+  change: "/changes",
+  "key-date": "/milestones",
+  "early-warning": "/risks",
+};
+
 export function OverviewPage() {
   const { selectedWorkPackage, milestones, changes } = useProjectStore();
-  const { assessment, warnings } = usePositionStore();
+  const { assessment, assessmentHistory, warnings } = usePositionStore();
   const { snapshot, status, error } = useProjectPerformance();
   const [editing, setEditing] = useState(false);
+  const [copied, setCopied] = useState("");
 
   if (snapshot === undefined) {
     return (
@@ -62,6 +71,24 @@ export function OverviewPage() {
   const { current: k, previous: p } = position;
   const trend = cumulativePerformanceForScope(snapshot, scope);
   const rating: DeliveryConfidence | undefined = assessment?.rating;
+  // Six rows fit. Finished dates give way to the ones still to come, and the rest is counted.
+  const shownDates = [...position.keyDates]
+    .sort((a, b) => Number(Boolean(a.actual)) - Number(Boolean(b.actual)))
+    .slice(0, 6)
+    .sort((a, b) => a.baseline.localeCompare(b.baseline));
+  const hiddenDates = position.keyDates.length - shownDates.length;
+  const hiddenWarnings = position.openWarnings.length - 4;
+  const copySummary = async () => {
+    const title = scoped ? `${snapshot.project.name}, ${scoped.id} ${scoped.name}` : snapshot.project.name;
+    try {
+      await navigator.clipboard.writeText(
+        positionSummary(title, rating && deliveryConfidenceLabel[rating], position),
+      );
+      setCopied("Copied");
+    } catch {
+      setCopied("This browser did not allow copying");
+    }
+  };
   const lateDates = position.keyDates.filter((d) => !d.actual && d.weeks > 0);
   const tolText = (lo: number, hi: number) => `${lo.toFixed(2)} to ${hi.toFixed(2)}`;
 
@@ -73,6 +100,8 @@ export function OverviewPage() {
           <span>
             {scoped ? `${scoped.id} ${scoped.name}` : snapshot.project.name}, to {formatDate(position.periodEnd)}
           </span>
+          <button type="button" className="link-button no-print" onClick={copySummary}>Copy as text</button>
+          <span aria-live="polite">{copied}</span>
         </div>
 
         <div className="dca" aria-label="Delivery confidence">
@@ -97,6 +126,18 @@ export function OverviewPage() {
                   Record a new assessment
                 </button>
               </p>
+              {assessmentHistory.length > 1 ? (
+                <details className="dca__history">
+                  <summary>Earlier assessments ({assessmentHistory.length - 1})</summary>
+                  <ol>
+                    {assessmentHistory.slice(1).map((past) => (
+                      <li key={past.revision}>
+                        <b>{deliveryConfidenceLabel[past.rating]}</b>, {formatDate(past.assessedOn)}, {past.assessedBy}. {past.reason}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ) : null}
             </>
           ) : editing ? (
             <AssessmentForm onDone={() => setEditing(false)} previous={assessment} />
@@ -104,7 +145,7 @@ export function OverviewPage() {
             <div className="empty-inline">
               <p>
                 <strong>Not assessed yet.</strong> Delivery confidence is a judgement made on the evidence, so a person
-                records it with a reason. The evidence is on the right.
+                records it with a reason. The evidence is on this page.
               </p>
               <button type="button" className="button button--primary" onClick={() => setEditing(true)}>
                 Record the assessment
@@ -123,9 +164,13 @@ export function OverviewPage() {
             <ul>
               {position.decisions.map((d) => (
                 <li key={d.key}>
-                  <span className="decisions__text">{d.text}</span>
+                  <Link className="decisions__text" to={decisionPage[d.source]}>{d.text}</Link>
                   <span className="decisions__who">{d.who}</span>
-                  <span className="decisions__due">{d.due ? `by ${formatDate(d.due)}` : ""}</span>
+                  {d.due && d.due < snapshot.project.reportingDate ? (
+                    <span className="decisions__due is-out">overdue since {formatDate(d.due)}</span>
+                  ) : (
+                    <span className="decisions__due">{d.due ? `by ${formatDate(d.due)}` : ""}</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -195,7 +240,7 @@ export function OverviewPage() {
             <table className="table table--dark">
               <thead><tr><th>Key date</th><th>Baseline</th><th>Forecast</th><th>Change</th></tr></thead>
               <tbody>
-                {position.keyDates.slice(0, 6).map((d) => (
+                {shownDates.map((d) => (
                   <tr key={d.id}>
                     <td>{d.id} {d.name}</td>
                     <td>{formatShortDate(d.baseline)}</td>
@@ -207,9 +252,12 @@ export function OverviewPage() {
             </table>
             </TableScroll>
           )}
+          {hiddenDates > 0 ? (
+            <p className="small evidence__note"><Link to="/milestones">{hiddenDates} more on Key dates</Link></p>
+          ) : null}
           <p className="small evidence__note">
             Completion: baseline {formatDate(position.completion.baseline)}, forecast {formatDate(position.completion.forecast)}
-            {position.completion.weeks ? ` (${position.completion.weeks > 0 ? "+" : ""}${position.completion.weeks} weeks)` : ""}.
+            {position.completion.weeks ? ` (${formatCount(position.completion.weeks, "week", true)})` : ""}.
             {lateDates.length ? ` ${lateDates.length} key date${lateDates.length > 1 ? "s are" : " is"} forecast late.` : ""}
           </p>
         </section>
@@ -227,12 +275,15 @@ export function OverviewPage() {
                   <span className="ew-list__id">{w.id}</span>
                   <span>
                     {w.matter}
-                    <small>Could {describeEffects(w.effects)}. {w.owner}: {w.action}, by {formatDate(w.actionDue)}.</small>
+                    <small>Could {describeEffects(w.effects)}. {w.owner}: {w.action}, {w.actionDue < snapshot.project.reportingDate ? "overdue since" : "by"} {formatDate(w.actionDue)}.</small>
                   </span>
                 </li>
               ))}
             </ul>
           )}
+          {hiddenWarnings > 0 ? (
+            <p className="small evidence__note"><Link to="/risks">{hiddenWarnings} more open on Risks and early warnings</Link></p>
+          ) : null}
         </section>
       </aside>
     </div>

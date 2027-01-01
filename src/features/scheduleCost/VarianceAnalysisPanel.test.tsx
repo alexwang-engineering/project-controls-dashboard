@@ -89,6 +89,8 @@ describe("variance analysis panel", () => {
     const user = userEvent.setup();
     const controls = dependencies();
     render(<VarianceAnalysisPanel context={context} dependencies={controls} />);
+    expect(await screen.findByText(/required fields still need attention/)).toBeInTheDocument();
+    expect(document.querySelectorAll(".variance-form small[id$=-error]")).toHaveLength(0);
 
     const region = await screen.findByRole("region", {
       name: "Variance analysis and recovery control",

@@ -1,9 +1,10 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { demoSnapshot } from "../data/demo";
 import { createSyntheticImportFiles } from "../features/import/demoImportFiles";
 import { getBrowserRepositories } from "../repositories/browserRepositories";
+import { usePositionStore } from "./positionStore";
 import { useProjectStore } from "./store";
 import { App } from "./App";
 
@@ -155,6 +156,84 @@ describe("project controls application", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Global scope reset because the selected work package is not in the active project.",
     );
+  });
+
+  it("says on every page when a register change was not saved", async () => {
+    window.history.replaceState({}, "", "/changes");
+    useProjectStore.setState({
+      registerPersistenceStatus: "error",
+      registerPersistenceError: "The disk is full.",
+    });
+    render(<App />);
+    await screen.findByRole("heading", { name: "Change control", level: 1 });
+    const alert = screen.getByText(/not saved/).closest("[role=alert]");
+    expect(alert).toHaveTextContent("The disk is full.");
+    expect(screen.getByRole("button", { name: "Try saving again" })).toBeInTheDocument();
+    useProjectStore.setState({
+      registerPersistenceStatus: "idle",
+      registerPersistenceError: undefined,
+    });
+  });
+
+  it("explains an unknown address instead of showing an empty page", async () => {
+    window.history.replaceState({}, "", "/no-such-page");
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the weekly position" })).toHaveAttribute("href", "/");
+  });
+
+  it("keeps the menu when one page cannot be drawn", async () => {
+    const user = userEvent.setup();
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    useProjectStore.setState({ milestones: [{ ...demoSnapshot.milestones[0]!, baselineDate: "not-a-date" }] });
+    window.history.replaceState({}, "", "/milestones");
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "This page could not be shown" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Settings and backup" }));
+    expect(await screen.findByRole("heading", { name: "Settings and data" })).toBeInTheDocument();
+    quiet.mockRestore();
+  });
+
+  it("keeps dates still to come on the weekly position and counts the rest", async () => {
+    const done = demoSnapshot.milestones[0]!;
+    const open = { ...done, actualDate: undefined };
+    useProjectStore.setState({
+      milestones: [
+        ...[1, 2, 3, 4, 5, 6].map((n) => ({ ...done, id: `D-${n}`, name: `Done ${n}`, baselineDate: "2026-04-10", forecastDate: "2026-04-10", actualDate: "2026-04-10" })),
+        { ...open, id: "N-1", name: "Still to come", baselineDate: "2026-09-10", forecastDate: "2026-09-24" },
+      ],
+    });
+    render(<App />);
+    expect(await screen.findByText(/Still to come/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1 more on Key dates" })).toHaveAttribute("href", "/milestones");
+  });
+
+  it("shows how delivery confidence was judged before", async () => {
+    const record = (revision: number, rating: "amber" | "green", reason: string) => ({
+      projectId: "ASTER", revision, recordedAt: "2026-06-14T09:00:00.000Z", rating, reason,
+      assessedBy: "Lead", assessedOn: "2026-06-14", tolerancesSetBy: "Sponsor",
+      tolerances: { spiLower: 0.95, spiUpper: 1.05, cpiLower: 0.95, cpiUpper: 1.05 },
+    });
+    const history = [record(2, "amber", "Work is behind plan this week."), record(1, "green", "Everything was on plan last week.")];
+    usePositionStore.setState({ assessment: history[0], assessmentHistory: history });
+    render(<App />);
+    // The app reads its own (empty) store first, so set the history again once it is drawn.
+    await screen.findByRole("heading", { name: "Weekly position", level: 1 });
+    act(() => usePositionStore.setState({ assessment: history[0], assessmentHistory: history }));
+    expect(screen.getByText("Earlier assessments (1)")).toBeInTheDocument();
+    expect(screen.getByText(/Everything was on plan last week/)).toBeInTheDocument();
+    act(() => usePositionStore.setState({ assessment: undefined, assessmentHistory: [] }));
+  });
+
+  it("leads from a decision to its page and marks an overdue one", async () => {
+    useProjectStore.setState({
+      milestones: [],
+      changes: [{ ...demoSnapshot.changes[0]!, id: "CR-77", status: "submitted", decisionDue: "2026-01-05" }],
+    });
+    render(<App />);
+    const link = await screen.findByRole("link", { name: /Approve or reject CR-77/ });
+    expect(link).toHaveAttribute("href", "/changes");
+    expect(link.closest("li")).toHaveTextContent("overdue since 5 Jan 2026");
   });
 
   it("navigates to the risk register and exposes the heatmap as a table", async () => {
