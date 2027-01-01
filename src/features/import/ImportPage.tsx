@@ -18,6 +18,7 @@ import { PERFORMANCE_CSV_HEADERS } from "../../schemas/performanceCsv";
 import { SCHEDULE_CSV_HEADERS } from "../../schemas/scheduleCsv";
 import type { ImportManifest } from "../../schemas/manifest";
 import type { ValidationIssue } from "../../schemas/validationIssue";
+import { downloadText } from "../../utils/downloadCsv";
 import { encodeCsv } from "../../utils/safeCsvExport";
 import {
   buildValidationReportCsv,
@@ -40,38 +41,14 @@ export interface ImportPageDependencies {
   downloadIssues: (issues: readonly ValidationIssue[]) => void;
 }
 
-const downloadIssues = (issues: readonly ValidationIssue[]) => {
-  const blob = new Blob([buildValidationReportCsv(issues)], {
-    type: "text/csv;charset=utf-8",
-  });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = "project-controls-validation-report.csv";
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-};
+const downloadIssues = (issues: readonly ValidationIssue[]) =>
+  downloadText("project-controls-validation-report.csv", buildValidationReportCsv(issues));
 
-const downloadBlankTemplate = (
-  headers: readonly string[],
-  fileName: string,
-) => {
-  const csv = encodeCsv([headers], {
-    columnTrust: headers.map(() => "trusted-scalar" as const),
-  });
-  const url = URL.createObjectURL(
-    new Blob([csv], { type: "text/csv;charset=utf-8" }),
+const downloadBlankTemplate = (headers: readonly string[], fileName: string) =>
+  downloadText(
+    fileName,
+    encodeCsv([headers], { columnTrust: headers.map(() => "trusted-scalar" as const) }),
   );
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-};
 
 const defaultDependencies: ImportPageDependencies = {
   reviewFiles: (schedule, performance) => {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "./support/test";
 import { importControlledProject } from "./helpers/importProject";
 
@@ -51,4 +52,20 @@ test("asks before an edited report narrative is left unsaved", async ({ page }) 
   await expect(page.getByText(/Draft saved/)).toBeVisible();
   await page.getByRole("link", { name: "Key dates", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Key dates", level: 1 })).toBeVisible();
+});
+
+test("downloads the key dates on screen for a spreadsheet", async ({ page }) => {
+  await importControlledProject(page);
+  await page.getByRole("link", { name: "Key dates", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Download as CSV" })).toBeDisabled();
+  await page.getByRole("button", { name: /Add 1 imported/ }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download as CSV" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("key-dates.csv");
+  const lines = readFileSync(await download.path(), "utf8").trim().split("\r\n");
+  expect(lines).toHaveLength(2);
+  expect(lines[0]).toContain("Milestone ID,Name,Work package");
+  expect(lines[1]).toContain("A-001,Commissioning gate");
 });

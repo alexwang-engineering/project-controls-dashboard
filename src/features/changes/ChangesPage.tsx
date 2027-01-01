@@ -30,6 +30,7 @@ import {
   formatCurrency,
   formatDate,
 } from "../../utils/format";
+import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
 import { WorkPackageField } from "../registers/WorkPackageField";
 import { nextRegisterId } from "../registers/nextRegisterId";
@@ -54,6 +55,26 @@ const decisionStatuses: readonly ChangeStatus[] = [
   "rejected",
   "implemented",
   "withdrawn",
+];
+
+const changeColumns: readonly (readonly [string, keyof ChangeRequest])[] = [
+  ["Change ID", "id"],
+  ["Title", "title"],
+  ["Work package", "wbsId"],
+  ["Status", "status"],
+  ["Requester", "requester"],
+  ["Reason", "reason"],
+  ["Scope", "scopeDescription"],
+  ["Cost impact (GBP)", "costImpact"],
+  ["Schedule impact (days)", "scheduleImpactDays"],
+  ["Decision due", "decisionDue"],
+  ["Submitted", "submittedDate"],
+  ["Decision authority", "decisionAuthority"],
+  ["Approver", "approver"],
+  ["Decision date", "decisionDate"],
+  ["Decision rationale", "decisionRationale"],
+  ["Effective date", "effectiveDate"],
+  ["Baseline version", "incorporatedBaselineVersion"],
 ];
 
 export function ChangesPage() {
@@ -501,6 +522,7 @@ export function ChangesPage() {
             <h2 id="change-register-title">Change requests</h2>
             <p className="panel__description">Status options are constrained by the workflow; completed transitions retain immutable decision evidence.</p>
           </div>
+          <RegisterDownload fileName="change-requests.csv" columns={changeColumns} records={scopedChanges} />
         </div>
         {changes.length === 0 ? (
           <div className="register-empty">

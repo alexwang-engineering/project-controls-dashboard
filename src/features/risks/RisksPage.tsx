@@ -26,6 +26,7 @@ import type {
   RiskRating,
 } from "../../domain/types";
 import { formatDate } from "../../utils/format";
+import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
 import { WorkPackageField } from "../registers/WorkPackageField";
 import { nextRegisterId } from "../registers/nextRegisterId";
@@ -67,6 +68,34 @@ const exceptionText = (
           : "Ineffective control",
       ]
     : []),
+];
+
+const riskColumns: readonly (readonly [string, keyof Risk])[] = [
+  ["Risk ID", "id"],
+  ["Title", "title"],
+  ["Work package", "wbsId"],
+  ["Owner", "owner"],
+  ["Category", "category"],
+  ["Status", "status"],
+  ["Objective", "objective"],
+  ["Condition", "condition"],
+  ["Possible event", "event"],
+  ["Consequence", "consequence"],
+  ["Inherent probability", "inherentProbability"],
+  ["Inherent impact", "inherentImpact"],
+  ["Residual probability", "residualProbability"],
+  ["Residual impact", "residualImpact"],
+  ["Residual score", "residualScore"],
+  ["Rating", "rating"],
+  ["Treatment", "treatment"],
+  ["Treatment due", "treatmentDue"],
+  ["Review date", "reviewDate"],
+  ["Trigger", "triggerDescription"],
+  ["Trigger status", "triggerStatus"],
+  ["Control", "controlDescription"],
+  ["Control owner", "controlOwner"],
+  ["Control effectiveness", "controlEffectiveness"],
+  ["Tolerance decision", "disposition"],
 ];
 
 interface RisksPageProps {
@@ -506,6 +535,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
             <h2 id="risk-register-title">Prioritised risk register</h2>
             <p className="panel__description">Sorted from highest to lowest {basis} score. Select a heatmap cell to focus the list.</p>
           </div>
+          <RegisterDownload fileName="risk-register.csv" columns={riskColumns} records={filteredRisks} />
         </div>
         {risks.length === 0 ? (
           <div className="register-empty"><strong>No risks have been entered.</strong><span>Use Add risk to create and control the first uncertainty.</span></div>

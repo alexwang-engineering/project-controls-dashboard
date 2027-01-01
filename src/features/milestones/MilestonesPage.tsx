@@ -20,6 +20,7 @@ import {
 } from "../../domain/registers";
 import type { MetricStatus, Milestone, MilestoneStatus } from "../../domain/types";
 import { formatCount, formatDate } from "../../utils/format";
+import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
 import { WorkPackageField } from "../registers/WorkPackageField";
 import { nextRegisterId } from "../registers/nextRegisterId";
@@ -48,6 +49,25 @@ const signedDays = (days: number) => {
   if (days === 0) return "On baseline";
   return formatCount(days, "day", true);
 };
+
+const milestoneColumns: readonly (readonly [string, keyof Milestone])[] = [
+  ["Milestone ID", "id"],
+  ["Name", "name"],
+  ["Work package", "wbsId"],
+  ["Owner", "owner"],
+  ["Source activity", "sourceActivityId"],
+  ["Baseline date", "baselineDate"],
+  ["Previous forecast", "previousForecastDate"],
+  ["Current forecast", "forecastDate"],
+  ["Actual date", "actualDate"],
+  ["Status", "status"],
+  ["Cause", "cause"],
+  ["Recovery action", "recoveryAction"],
+  ["Recovery owner", "actionOwner"],
+  ["Recovery due", "actionDueDate"],
+  ["Decision required", "decisionRequired"],
+  ["Commentary", "commentary"],
+];
 
 type MilestoneFilter = "all" | "exceptions" | "next-30";
 
@@ -280,6 +300,7 @@ export function MilestonesPage() {
               </button>
             ))}
           </div>
+          <RegisterDownload fileName="key-dates.csv" columns={milestoneColumns} records={scopedMilestones} />
         </div>
         {milestones.length === 0 ? (
           <div className="register-empty"><strong>No milestones have been entered.</strong><span>{scheduleMilestones.length > 0 ? "Add the accepted schedule milestones, or create a manual commitment." : "Import schedule data first, then create the controlled commitments."}</span></div>
