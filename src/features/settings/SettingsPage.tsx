@@ -321,7 +321,7 @@ export function SettingsPage({
       <section className="settings-action-grid">
         <article className="panel settings-action" aria-labelledby="backup-title">
           <div className="settings-action__icon"><Download size={22} aria-hidden="true" /></div>
-          <div><p className="eyebrow">Protect current data</p><h2 id="backup-title">Download versioned backup</h2><p>Exports the active schedule, performance rows, manifest, confirmed project registry, current management registers and authorised risk-appetite history. Older register revisions, variance analyses and report publications remain local-only.</p></div>
+          <div><p className="eyebrow">Protect current data</p><h2 id="backup-title">Download versioned backup</h2><p>Exports the active schedule, performance rows, manifest, confirmed project registry, current management registers, authorised risk-appetite history, delivery confidence assessments, early warning registers, signed variance analyses and published reports. Older register revisions and unsigned drafts stay on this device only.</p></div>
           <button className="button button--primary" type="button" onClick={createBackup} disabled={isBusy || lifecycle?.activeImportId === undefined}>
             {busyAction === "backup" ? <LoaderCircle aria-hidden="true" className="spin" size={17} /> : <Download size={17} aria-hidden="true" />} Download JSON backup
           </button>
@@ -355,7 +355,7 @@ export function SettingsPage({
       ) : null}
 
       <section className="panel settings-danger" aria-labelledby="reset-title">
-        <div><p className="eyebrow">Destructive control</p><h2 id="reset-title">Reset all local data</h2><p>Removes every local row generation, manifest, project registry, management-register revision, risk-appetite revision, variance-analysis revision, report publication and lifecycle timestamp from this app's local storage. Backup version 2 protects the active generation, current register snapshot and appetite history, but not older register revisions, variance analyses or report publications.</p></div>
+        <div><p className="eyebrow">Destructive control</p><h2 id="reset-title">Reset all local data</h2><p>Removes every local row generation, manifest, project registry, management-register revision, risk-appetite revision, variance-analysis revision, report publication and lifecycle timestamp from this app's local storage. A downloaded backup brings back the active data, current registers, appetite history, assessments, early warnings, signed analyses and published reports, but not older register revisions or unsigned drafts.</p></div>
         <label className="confirmation-check"><input type="checkbox" checked={resetConfirmed} onChange={(event) => setResetConfirmed(event.target.checked)} /><span>I understand this action removes all local project-control data.</span></label>
         <button className="button button--danger" type="button" disabled={isBusy || !resetConfirmed} onClick={reset}><Trash2 size={17} aria-hidden="true" /> Reset local data</button>
       </section>

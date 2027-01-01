@@ -163,7 +163,7 @@ describe("settings and data page", () => {
     await screen.findByRole("heading", { name: "Settings and data", level: 1 });
     const resetButton = screen.getByRole("button", { name: "Reset local data" });
     expect(
-      screen.getByText(/Backup version 2 protects the active generation/),
+      screen.getByText(/A downloaded backup brings back the active data/),
     ).toBeInTheDocument();
     expect(resetButton).toBeDisabled();
     await user.click(
