@@ -551,7 +551,7 @@ export function ImportPage({
                 <fieldset className="confirmation-panel confirmation-panel--attention">
                   <legend>Repeated file control</legend>
                   <p>
-                    {review.duplicateChecksumMatches.length} checksum matches were found in successful import history. The same bytes may be imported only after explicit confirmation.
+                    {review.duplicateChecksumMatches.length === 1 ? "1 file matches one" : `${review.duplicateChecksumMatches.length} files match ones`} already imported successfully. The same bytes may be imported only after explicit confirmation.
                   </p>
                   <label className="confirmation-check">
                     <input

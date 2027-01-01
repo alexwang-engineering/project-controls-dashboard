@@ -410,7 +410,7 @@ export function ChangesPage() {
       {approvedNotIncorporated.length > 0 ? (
         <aside className="control-note" aria-labelledby="baseline-warning-title">
           <strong id="baseline-warning-title">Baseline integrity warning</strong>
-          <p>{approvedNotIncorporated.length} approved change{approvedNotIncorporated.length === 1 ? "" : "s"} worth {formatCurrency(approvedCost)} have not been incorporated into a controlled baseline version.</p>
+          <p>{approvedNotIncorporated.length} approved change{approvedNotIncorporated.length === 1 ? "" : "s"} worth {formatCurrency(approvedCost)} {approvedNotIncorporated.length === 1 ? "has" : "have"} not been incorporated into a controlled baseline version.</p>
         </aside>
       ) : null}
 

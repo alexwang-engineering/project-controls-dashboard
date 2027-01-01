@@ -306,7 +306,7 @@ export function SettingsPage({
           <Database size={21} aria-hidden="true" />
           <span>Active generation</span>
           <strong>{lifecycle?.activeImportId ?? "No active import"}</strong>
-          <small>{lifecycle === undefined ? "Loading…" : `${lifecycle.activityCount} activities · ${lifecycle.performanceCount} performance rows`}</small>
+          <small>{lifecycle === undefined ? "Loading…" : `${plural(lifecycle.activityCount, "activity", "activities")} · ${plural(lifecycle.performanceCount, "performance row", "performance rows")}`}</small>
         </article>
         <article className="panel settings-health-card">
           <Archive size={21} aria-hidden="true" />
