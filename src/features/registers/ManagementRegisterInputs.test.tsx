@@ -20,7 +20,7 @@ describe("input-first management registers", () => {
     expect(screen.getByText("No milestones have been entered.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add milestone" }));
 
-    await user.type(screen.getByLabelText("Milestone ID"), "M-001");
+    expect(screen.getByLabelText("Milestone ID")).toHaveValue("M-001");
     await user.type(screen.getByLabelText("Milestone name"), "Design approved");
     await user.type(screen.getByLabelText("Work package ID"), "WP100");
     await user.type(screen.getByLabelText("Owner"), "Design Manager");
@@ -130,7 +130,7 @@ describe("input-first management registers", () => {
     expect(screen.getByText("No risks have been entered.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add risk" }));
 
-    await user.type(screen.getByLabelText("Risk ID"), "R-001");
+    expect(screen.getByLabelText("Risk ID")).toHaveValue("R-001");
     await user.type(screen.getByLabelText("Risk title"), "Supplier delivery delay");
     await user.type(screen.getByLabelText("Work package ID"), "WP200");
     await user.type(screen.getByLabelText("Owner"), "Supply Chain Manager");
@@ -204,7 +204,7 @@ describe("input-first management registers", () => {
     expect(screen.getByText("No change requests have been entered.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add change request" }));
 
-    await user.type(screen.getByLabelText("Change ID"), "CR-001");
+    expect(screen.getByLabelText("Change ID")).toHaveValue("CR-001");
     await user.type(screen.getByLabelText("Change title"), "Add inspection platform");
     await user.type(screen.getByLabelText("Work package ID"), "WP300");
     await user.type(screen.getByLabelText("Cost impact (£)"), "25000");

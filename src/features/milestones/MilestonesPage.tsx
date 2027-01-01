@@ -22,6 +22,7 @@ import type { MetricStatus, Milestone, MilestoneStatus } from "../../domain/type
 import { formatDate } from "../../utils/format";
 import { RegisterEditor } from "../registers/RegisterEditor";
 import { WorkPackageField } from "../registers/WorkPackageField";
+import { nextRegisterId } from "../registers/nextRegisterId";
 import { TableScroll } from "../../components/TableScroll";
 
 const statusPresentation: Record<
@@ -233,7 +234,7 @@ export function MilestonesPage() {
           onCancel={closeEditor}
           onSubmit={save}
         >
-          <label>Milestone ID<input name="id" required defaultValue={editing?.id ?? ""} placeholder="M-001" /></label>
+          <label>Milestone ID<input name="id" required defaultValue={editing?.id ?? nextRegisterId(milestones.filter(({ id, sourceActivityId }) => id !== sourceActivityId).map(({ id }) => id), "M-001")} placeholder="M-001" /></label>
           <label>Milestone name<input name="name" required defaultValue={editing?.name ?? ""} /></label>
           <WorkPackageField defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} />
           <label>Owner<input name="owner" required defaultValue={editing?.owner ?? ""} /></label>

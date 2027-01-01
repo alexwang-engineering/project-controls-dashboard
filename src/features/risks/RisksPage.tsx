@@ -28,6 +28,7 @@ import type {
 import { formatDate } from "../../utils/format";
 import { RegisterEditor } from "../registers/RegisterEditor";
 import { WorkPackageField } from "../registers/WorkPackageField";
+import { nextRegisterId } from "../registers/nextRegisterId";
 import { RiskHeatmap, type RiskHeatmapCell } from "./RiskHeatmap";
 import { TableScroll } from "../../components/TableScroll";
 
@@ -386,7 +387,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
           onCancel={closeEditor}
           onSubmit={save}
         >
-          <label>Risk ID<input name="id" required defaultValue={editing?.id ?? ""} placeholder="R-001" /></label>
+          <label>Risk ID<input name="id" required defaultValue={editing?.id ?? nextRegisterId(risks.map(({ id }) => id), "R-001")} placeholder="R-001" /></label>
           <label>Risk title<input name="title" required defaultValue={editing?.title ?? ""} /></label>
           <WorkPackageField defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} />
           <label>Owner<input name="owner" required defaultValue={editing?.owner ?? ""} /></label>

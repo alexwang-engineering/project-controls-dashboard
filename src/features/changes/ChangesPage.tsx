@@ -31,6 +31,7 @@ import {
 } from "../../utils/format";
 import { RegisterEditor } from "../registers/RegisterEditor";
 import { WorkPackageField } from "../registers/WorkPackageField";
+import { nextRegisterId } from "../registers/nextRegisterId";
 import { TableScroll } from "../../components/TableScroll";
 
 const changeTone: Record<ChangeStatus, MetricStatus> = {
@@ -215,7 +216,7 @@ export function ChangesPage() {
                   name="id"
                   required
                   readOnly={editing !== undefined}
-                  defaultValue={editing?.id ?? ""}
+                  defaultValue={editing?.id ?? nextRegisterId(changes.map(({ id }) => id), "CR-001")}
                   placeholder="CR-001"
                 />
               </label>
