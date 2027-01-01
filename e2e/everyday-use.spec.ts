@@ -69,3 +69,20 @@ test("downloads the key dates on screen for a spreadsheet", async ({ page }) => 
   expect(lines[0]).toContain("Milestone ID,Name,Work package");
   expect(lines[1]).toContain("A-001,Commissioning gate");
 });
+
+test("accepts the same file again after it was corrected, then leads on to the result", async ({ page }) => {
+  await page.goto("/import");
+  const schedule = page.getByLabel("Schedule CSV");
+  const choose = async (text: string) => {
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), schedule.click()]);
+    await chooser.setFiles({ name: "plan.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
+  };
+  await choose("first");
+  await expect(page.getByText("5 B", { exact: true })).toBeVisible();
+  await choose("longer now");
+  await expect(page.getByText("10 B", { exact: true })).toBeVisible();
+
+  await importControlledProject(page);
+  await page.getByRole("link", { name: "Open the weekly position" }).click();
+  await expect(page.getByRole("heading", { name: "Weekly position", level: 1 })).toBeVisible();
+});

@@ -218,3 +218,4 @@ h1, h2, h3 { font-family: var(--serif); letter-spacing: -0.01em; color: var(--in
 .dca__history ol { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; }
 .filter-bar input[type="search"] { width: 100%; min-height: 44px; padding: 0.5rem 0.72rem; border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
 @media (min-width: 901px) { .risk-filter-grid { grid-template-columns: repeat(6, minmax(110px, 1fr)) auto; } }
+.import-receipt__actions { display: grid; gap: 8px; }
