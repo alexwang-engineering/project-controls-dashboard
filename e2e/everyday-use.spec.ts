@@ -17,7 +17,8 @@ test("starts each page at its top and names it in the browser tab", async ({ pag
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Settings and data" })).toBeVisible();
   await expect(page).toHaveTitle("Settings and backup · Project Controls");
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  // The page scrolls smoothly, so without "instant" it would not have moved yet.
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   await page.getByRole("link", { name: "Import data", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Import and data quality" })).toBeVisible();
@@ -97,11 +98,15 @@ test("says what is missing before a report can be published", async ({ page }) =
   await expect(publish).not.toHaveAccessibleDescription(/narrative fields|save the current draft/);
 });
 
-test("copies the weekly position as text", async ({ page, context }) => {
+test("copies the weekly position as text", async ({ page, context, browserName }) => {
   await importControlledProject(page);
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  // Only Chromium has these permissions; elsewhere the page can write but the test cannot read back.
+  const canRead = browserName === "chromium";
+  if (canRead) await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("link", { name: "Weekly position", exact: true }).click();
   await page.getByRole("button", { name: "Copy as text" }).click();
   await expect(page.getByText("Copied", { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Delivery confidence: not assessed");
+  if (canRead) {
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Delivery confidence: not assessed");
+  }
 });
