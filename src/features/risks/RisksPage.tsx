@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useProjectStore } from "../../app/store";
@@ -103,6 +104,15 @@ const riskText = (risk: Risk) =>
   [risk.id, risk.title, risk.owner, risk.wbsId, risk.category, risk.condition, risk.event, risk.consequence, risk.treatment]
     .join(" ")
     .toLowerCase();
+
+const persistenceLabel = {
+  idle: "no project open",
+  loading: "opening",
+  saving: "saving",
+  saved: "saved on this device",
+  error: "not saved",
+  "load-error": "could not be read",
+} as const;
 
 interface RisksPageProps {
   reportingDateOverride?: string;
@@ -366,7 +376,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
                   name="effectiveFrom"
                   type="date"
                   required
-                  defaultValue={reportingDate || new Date().toISOString().slice(0, 10)}
+                  defaultValue={reportingDate || format(new Date(), "yyyy-MM-dd")}
                 />
               </label>
               <label>
@@ -396,7 +406,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
         {appetiteMessage ? <p className="settings-success" role="status">{appetiteMessage}</p> : null}
         {registerPersistenceError ? <p className="register-form-error" role="alert">{registerPersistenceError}</p> : null}
         <p className="risk-appetite__storage" role="status">
-          Management registers: revision {String(registerRevision)} · {registerPersistenceStatus}
+          Management registers: {registerRevision === 0 ? "nothing saved yet" : `revision ${String(registerRevision)}`} · {persistenceLabel[registerPersistenceStatus]}
         </p>
 
         <details className="change-history risk-appetite__history">
