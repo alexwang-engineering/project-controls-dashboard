@@ -34,6 +34,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Import worker rejects messages that carry a document origin, checked before
   the payload is read (CodeQL `js/missing-origin-check`) (#11).
+- Overdue risk treatments and reviews are flagged against the date of the
+  imported data; before, they never were.
+- A register form shows the record that was chosen, comes into view when it
+  opens, and a failed save is reported on every page.
+- Key date totals and the slip chart follow the work package scope.
+- Each page starts at its top with its own tab title; an unknown address and a
+  page that cannot be drawn are explained instead of left blank.
+- No page asks for an import while the saved project is still opening.
+- No "-£0", and work exactly on plan is described as such.
 - Failed GitHub Pages deployments are retried once after 60 seconds (#25).
 
 ### Security
