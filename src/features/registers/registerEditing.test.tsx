@@ -123,4 +123,21 @@ describe("everyday register use", () => {
     expect(confirm).toHaveBeenCalledTimes(2);
     confirm.mockRestore();
   });
+
+  it("finds risks by any word in the record", async () => {
+    const user = userEvent.setup();
+    const [first, second] = demoSnapshot.risks;
+    useProjectStore.setState({
+      risks: [
+        { ...first!, title: "Late crane", treatment: "Book a second supplier", status: "active" },
+        { ...second!, title: "Ground water", treatment: "Pump daily", status: "active" },
+      ],
+    });
+    render(<RisksPage />);
+    await user.type(screen.getByLabelText("Find a risk"), "SECOND supplier");
+    expect(screen.getByText("1 of 2 risks shown")).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Late crane/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByText("2 of 2 risks shown")).toBeInTheDocument();
+  });
 });

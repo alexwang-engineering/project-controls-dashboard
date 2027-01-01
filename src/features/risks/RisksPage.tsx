@@ -98,6 +98,11 @@ const riskColumns: readonly (readonly [string, keyof Risk])[] = [
   ["Tolerance decision", "disposition"],
 ];
 
+const riskText = (risk: Risk) =>
+  [risk.id, risk.title, risk.owner, risk.wbsId, risk.category, risk.condition, risk.event, risk.consequence, risk.treatment]
+    .join(" ")
+    .toLowerCase();
+
 interface RisksPageProps {
   reportingDateOverride?: string;
 }
@@ -126,6 +131,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [formError, setFormError] = useState("");
   const [basis, setBasis] = useState<RiskExposureBasis>("residual");
+  const [query, setQuery] = useState("");
   const [owner, setOwner] = useState("all");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("active");
@@ -164,6 +170,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
   const filteredBeforeCell = scopeRisks.filter((risk) => {
     const exposure = riskExposure(risk, basis);
     return (
+      riskText(risk).includes(query.trim().toLowerCase()) &&
       (owner === "all" || risk.owner === owner) &&
       (category === "all" || risk.category === category) &&
       (status === "all" || (risk.status ?? "active") === status) &&
@@ -257,6 +264,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
   };
 
   const clearFilters = () => {
+    setQuery("");
     setOwner("all");
     setCategory("all");
     setStatus("active");
@@ -482,6 +490,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
           </div>
         </div>
         <div className="filter-bar risk-filter-grid">
+          <label>Find a risk<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Words, owner or ID" /></label>
           <label>Exposure basis<select value={basis} onChange={(event) => { setBasis(event.target.value as RiskExposureBasis); setSelectedCell(undefined); }}><option value="residual">Residual</option><option value="inherent">Inherent</option></select></label>
           <label>Owner filter<select value={owner} onChange={(event) => setOwner(event.target.value)}><option value="all">All owners</option>{owners.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
           <label>Category filter<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
