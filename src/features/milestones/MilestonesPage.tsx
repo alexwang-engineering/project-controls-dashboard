@@ -93,7 +93,11 @@ export function MilestonesPage() {
         return days >= 0 && days <= 30;
       }
       return true;
-    });
+    })
+    .sort(
+      (left, right) =>
+        left.baselineDate.localeCompare(right.baselineDate) || left.id.localeCompare(right.id),
+    );
   const completed = inScope.filter((item) => item.actualDate).length;
   const adverse = inScope.filter((item) =>
     isAdverseMilestoneStatus(item.status),

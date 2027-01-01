@@ -91,4 +91,14 @@ describe("everyday register use", () => {
     await user.type(field, "WP999");
     expect(field).toHaveAccessibleDescription(/Not a work package in this project/);
   });
+
+  it("lists key dates in date order, like the chart above them", () => {
+    render(<MilestonesPage />);
+    const table = screen.getByRole("table", { name: "Scoped project milestone register" });
+    const names = within(table).getAllByRole("rowheader").map((cell) => cell.textContent ?? "");
+    const expected = [...demoSnapshot.milestones]
+      .sort((a, b) => a.baselineDate.localeCompare(b.baselineDate) || a.id.localeCompare(b.id))
+      .map(({ name }) => name);
+    expect(names.map((text, index) => text.startsWith(expected[index]!))).toEqual(expected.map(() => true));
+  });
 });
