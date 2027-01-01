@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { usePositionStore } from "../../app/positionStore";
 import { sampleEarlyWarnings } from "../demo/PublicDemoPanel";
@@ -27,5 +28,15 @@ describe("early warning register", () => {
     expect(rows[0]).toHaveTextContent(access!.id);
     expect(rows[0]).toHaveTextContent("Overdue");
     expect(rows[1]).not.toHaveTextContent("Overdue");
+  });
+
+  it("puts back a warning that was removed by mistake", async () => {
+    const user = userEvent.setup();
+    render(<EarlyWarningRegister />);
+    await user.click(screen.getByRole("button", { name: `Remove ${panels!.id}` }));
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: `Put back ${panels!.id}` }));
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+    expect(screen.queryByText(/Draft changes not issued/)).not.toBeInTheDocument();
   });
 });

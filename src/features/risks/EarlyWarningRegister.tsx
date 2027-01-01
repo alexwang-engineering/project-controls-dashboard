@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { useEffect, useState, type FormEvent } from "react";
 import { usePositionStore } from "../../app/positionStore";
 import { useProjectPerformance } from "../../app/useProjectPerformance";
@@ -79,9 +80,14 @@ export function EarlyWarningRegister() {
   };
 
   const remove = (id: string) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = format(new Date(), "yyyy-MM-dd"); // the local day, not the UTC one
     setDraft(draft.map((w) => (w.id === id ? { ...w, status: "removed", removedOn: today } : w)));
   };
+
+  /** Only a removal that has not been issued yet can be taken back. */
+  const putBack = (id: string) =>
+    setDraft(draft.map((w) => (w.id === id ? (warnings.find((saved) => saved.id === id) ?? { ...w, status: "open", removedOn: undefined }) : w)));
+  const isIssued = (id: string) => warnings.some((w) => w.id === id && w.status === "removed");
 
   const issue = async () => {
     try {
@@ -163,7 +169,7 @@ export function EarlyWarningRegister() {
                 <td>{describeEffects(w.effects)}</td>
                 <td>{w.action}<small className="muted block">{w.owner}</small></td>
                 <td>{formatDate(w.actionDue)}{w.actionDue < dataDate ? <small className="is-out block">Overdue</small> : null}</td>
-                <td><button type="button" className="link-button" onClick={() => remove(w.id)}>Remove</button></td>
+                <td><button type="button" className="link-button" aria-label={`Remove ${w.id}`} onClick={() => remove(w.id)}>Remove</button></td>
               </tr>
             ))}
           </tbody>
@@ -171,7 +177,12 @@ export function EarlyWarningRegister() {
         </TableScroll>
       )}
       {removed.length ? (
-        <p className="small muted">Removed from the register: {removed.map((w) => `${w.id} (${formatDate(w.removedOn!)})`).join(", ")}.</p>
+        <p className="small muted">Removed from the register: {removed.map((w, index) => (
+          <span key={w.id}>
+            {index > 0 ? ", " : ""}{w.id} ({formatDate(w.removedOn!)})
+            {isIssued(w.id) ? null : <> <button type="button" className="link-button" aria-label={`Put back ${w.id}`} onClick={() => putBack(w.id)}>Put back</button></>}
+          </span>
+        ))}.</p>
       ) : null}
       {changed ? <p className="small"><b>Draft changes not issued yet.</b> Issue the revised register to save them.</p> : null}
     </section>
