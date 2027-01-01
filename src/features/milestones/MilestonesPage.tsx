@@ -86,6 +86,7 @@ export function MilestonesPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [formError, setFormError] = useState("");
   const [filter, setFilter] = useState<MilestoneFilter>("all");
+  const [query, setQuery] = useState("");
   const [expandedMilestoneId, setExpandedMilestoneId] = useState<string>();
   const derivedMilestones = milestones.map((milestone) => ({
     ...milestone,
@@ -99,6 +100,8 @@ export function MilestonesPage() {
       selectedWorkPackage === "all" || milestone.wbsId === selectedWorkPackage,
   );
   const scopedMilestones = inScope.filter((milestone) => {
+      const words = [milestone.id, milestone.name, milestone.owner, milestone.wbsId, milestone.sourceActivityId].join(" ").toLowerCase();
+      if (!words.includes(query.trim().toLowerCase())) return false;
       if (filter === "exceptions") {
         return isAdverseMilestoneStatus(milestone.status);
       }
@@ -300,12 +303,18 @@ export function MilestonesPage() {
               </button>
             ))}
           </div>
-          <RegisterDownload fileName="key-dates.csv" columns={milestoneColumns} records={scopedMilestones} />
         </div>
+        {inScope.length > 0 ? (
+          <div className="filter-bar register-filter">
+            <label>Find a key date<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, owner or ID" /></label>
+            <p aria-live="polite">{scopedMilestones.length} of {inScope.length} shown</p>
+            <RegisterDownload fileName="key-dates.csv" columns={milestoneColumns} records={scopedMilestones} />
+          </div>
+        ) : null}
         {milestones.length === 0 ? (
           <div className="register-empty"><strong>No milestones have been entered.</strong><span>{scheduleMilestones.length > 0 ? "Add the accepted schedule milestones, or create a manual commitment." : "Import schedule data first, then create the controlled commitments."}</span></div>
         ) : scopedMilestones.length === 0 ? (
-          <div className="register-empty"><strong>No milestones match this view.</strong><span>Change the milestone view or clear the global work-package scope.</span></div>
+          <div className="register-empty"><strong>No milestones match this view.</strong><span>Change the search or the milestone view, or clear the global work-package scope.</span></div>
         ) : (
           <TableScroll label="Scoped project milestone register"><table className="milestone-table"><caption className="sr-only">Scoped project milestone register</caption><thead><tr><th scope="col">Milestone / owner</th><th scope="col">Dates and movement</th><th scope="col">Status</th><th scope="col">Recovery control</th><th scope="col">Logic evidence</th><th scope="col">Actions</th></tr></thead><tbody>
             {scopedMilestones.map((milestone) => {

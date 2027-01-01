@@ -160,4 +160,20 @@ describe("everyday register use", () => {
     expect(screen.getByText("1 of 2 shown")).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /Second lift/ })).toBeInTheDocument();
   });
+
+  it("finds a key date by name or owner", async () => {
+    const user = userEvent.setup();
+    const milestone = demoSnapshot.milestones[0]!;
+    useProjectStore.setState({
+      milestones: [
+        { ...milestone, id: "M-1", name: "Roof sealed", owner: "Ada" },
+        { ...milestone, id: "M-2", name: "Power on", owner: "Ben" },
+      ],
+    });
+    render(<MilestonesPage />);
+    await user.type(screen.getByLabelText("Find a key date"), "ben");
+    expect(screen.getByText("1 of 2 shown")).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Power on/ })).toBeInTheDocument();
+    expect(screen.queryByRole("row", { name: /Roof sealed/ })).not.toBeInTheDocument();
+  });
 });

@@ -57,7 +57,6 @@ test("asks before an edited report narrative is left unsaved", async ({ page }) 
 test("downloads the key dates on screen for a spreadsheet", async ({ page }) => {
   await importControlledProject(page);
   await page.getByRole("link", { name: "Key dates", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Download as CSV" })).toBeDisabled();
   await page.getByRole("button", { name: /Add 1 imported/ }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
