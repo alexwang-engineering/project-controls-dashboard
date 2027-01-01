@@ -533,7 +533,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
                         <td><span className={`trigger trigger--${risk.triggerStatus}`}>{titleCase(risk.triggerStatus)}</span><span className="table-secondary">{titleCase(risk.controlEffectiveness)}</span></td>
                         <td>{titleCase(risk.disposition ?? "not-recorded")}</td>
                         <td>{formatDate(risk.treatmentDue)}</td>
-                        <td><div className="register-row-actions"><button type="button" aria-label={`Edit ${risk.id}`} onClick={() => { setEditing(risk); setIsAdding(false); setFormError(""); }}><Pencil size={15} aria-hidden="true" /></button><button type="button" aria-label={`Delete ${risk.id}`} onClick={() => { if (window.confirm(`Delete risk ${risk.id}?`)) removeRisk(risk.id); }}><Trash2 size={15} aria-hidden="true" /></button></div></td>
+                        <td><div className="register-row-actions"><button type="button" data-leaves-form aria-label={`Edit ${risk.id}`} onClick={() => { setEditing(risk); setIsAdding(false); setFormError(""); }}><Pencil size={15} aria-hidden="true" /></button><button type="button" aria-label={`Delete ${risk.id}`} onClick={() => { if (window.confirm(`Delete risk ${risk.id}?`)) removeRisk(risk.id); }}><Trash2 size={15} aria-hidden="true" /></button></div></td>
                       </tr>
                     );
                   })}

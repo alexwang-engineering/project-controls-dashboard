@@ -562,7 +562,7 @@ export function ChangesPage() {
                     </td>
                     <td>
                       <div className="register-row-actions">
-                        {allowedChangeStatuses(change.status).length > 1 ? <button type="button" aria-label={`Edit ${change.id}`} onClick={() => openEdit(change)}><Pencil size={15} aria-hidden="true" /></button> : null}
+                        {allowedChangeStatuses(change.status).length > 1 ? <button type="button" data-leaves-form aria-label={`Edit ${change.id}`} onClick={() => openEdit(change)}><Pencil size={15} aria-hidden="true" /></button> : null}
                         {canDeleteChange(change) ? <button type="button" aria-label={`Delete ${change.id}`} onClick={() => { if (window.confirm(`Delete change ${change.id}?`)) removeChange(change.id); }}><Trash2 size={15} aria-hidden="true" /></button> : <span className="table-secondary">Controlled record</span>}
                       </div>
                     </td>

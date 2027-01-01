@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useProjectStore } from "../../app/store";
 import { demoSnapshot } from "../../data/demo";
 import { MilestonesPage } from "../milestones/MilestonesPage";
@@ -44,7 +44,9 @@ describe("everyday register use", () => {
 
     await user.click(screen.getByRole("button", { name: `Edit ${first!.id}` }));
     await user.type(screen.getByLabelText("Risk title"), " changed");
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     await user.click(screen.getByRole("button", { name: `Edit ${second!.id}` }));
+    confirm.mockRestore();
 
     expect(screen.getByLabelText("Risk title")).toHaveValue("Second risk title");
     expect(screen.getByLabelText("Trigger status")).toHaveValue("clear");
@@ -100,5 +102,25 @@ describe("everyday register use", () => {
       .sort((a, b) => a.baselineDate.localeCompare(b.baselineDate) || a.id.localeCompare(b.id))
       .map(({ name }) => name);
     expect(names.map((text, index) => text.startsWith(expected[index]!))).toEqual(expected.map(() => true));
+  });
+
+  it("asks before typed changes are lost", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const [first, second] = demoSnapshot.risks;
+    render(<RisksPage />);
+    await user.click(screen.getByRole("button", { name: `Edit ${first!.id}` }));
+    await user.type(screen.getByLabelText("Risk title"), " changed");
+    await user.click(screen.getByRole("button", { name: `Edit ${second!.id}` }));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText("Risk title")).toHaveValue(`${first!.title} changed`);
+
+    confirm.mockReturnValue(true);
+    await user.click(screen.getByRole("button", { name: `Edit ${second!.id}` }));
+    expect(screen.getByLabelText("Risk title")).toHaveValue(second!.title);
+    // Nothing typed in this one, so nothing to ask about.
+    await user.click(screen.getByRole("button", { name: `Edit ${first!.id}` }));
+    expect(confirm).toHaveBeenCalledTimes(2);
+    confirm.mockRestore();
   });
 });
