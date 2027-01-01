@@ -43,6 +43,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   page that cannot be drawn are explained instead of left blank.
 - No page asks for an import while the saved project is still opening.
 - No "-£0", and work exactly on plan is described as such.
+- New records get the next free number, and forms offer the project's own work
+  packages.
+- Key dates are listed in date order, and overdue early warning actions come
+  first.
+- An early warning can be revised, and one removed by mistake can be put back
+  before the register is issued.
+- The weekly position keeps coming key dates in view, says how many rows it does
+  not show, and lists earlier delivery confidence assessments.
+- Counts of one are written in the singular, and the page says correctly what a
+  backup contains.
 - Failed GitHub Pages deployments are retried once after 60 seconds (#25).
 
 ### Security
