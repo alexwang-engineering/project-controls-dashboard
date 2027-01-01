@@ -30,6 +30,7 @@ import { formatDate } from "../../utils/format";
 import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
 import { KnownValuesField } from "../registers/KnownValuesField";
+import { ShowWholeProject } from "../registers/ShowWholeProject";
 import { WorkPackageField } from "../registers/WorkPackageField";
 import { nextRegisterId } from "../registers/nextRegisterId";
 import { RiskHeatmap, type RiskHeatmapCell } from "./RiskHeatmap";
@@ -563,7 +564,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
         {risks.length === 0 ? (
           <div className="register-empty"><strong>No risks have been entered.</strong><span>Use Add risk to create and control the first uncertainty.</span></div>
         ) : filteredRisks.length === 0 ? (
-          <div className="register-empty"><strong>No risks match the global scope and current filters.</strong><span>Clear the work-package scope or change a local filter to restore records.</span>{filtered ? <button className="button button--secondary" type="button" onClick={clearFilters}>Show all active risks</button> : null}</div>
+          <div className="register-empty"><strong>No risks match the global scope and current filters.</strong><span>Clear the work-package scope or change a local filter to restore records.</span>{filtered ? <button className="button button--secondary" type="button" onClick={clearFilters}>Show all active risks</button> : null}<ShowWholeProject /></div>
         ) : (
           <TableScroll label="Filtered project risk register">
             <table>

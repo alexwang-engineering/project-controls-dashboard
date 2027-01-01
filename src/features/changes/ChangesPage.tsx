@@ -32,6 +32,7 @@ import {
 } from "../../utils/format";
 import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
+import { ShowWholeProject } from "../registers/ShowWholeProject";
 import { WorkPackageField } from "../registers/WorkPackageField";
 import { nextRegisterId } from "../registers/nextRegisterId";
 import { TableScroll } from "../../components/TableScroll";
@@ -550,7 +551,7 @@ export function ChangesPage() {
           <div className="register-empty">
             <strong>No change requests match the global scope.</strong>
             <span>Clear the work-package scope or add a request for {selectedWorkPackage}.</span>
-          </div>
+          <ShowWholeProject /></div>
         ) : shownChanges.length === 0 ? (
           <div className="register-empty">
             <strong>No change requests match this search.</strong>

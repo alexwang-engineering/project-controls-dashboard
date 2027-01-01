@@ -23,6 +23,7 @@ import { formatCount, formatDate } from "../../utils/format";
 import { RegisterDownload } from "../registers/RegisterDownload";
 import { RegisterEditor } from "../registers/RegisterEditor";
 import { KnownValuesField } from "../registers/KnownValuesField";
+import { ShowWholeProject } from "../registers/ShowWholeProject";
 import { WorkPackageField } from "../registers/WorkPackageField";
 import { nextRegisterId } from "../registers/nextRegisterId";
 import { TableScroll } from "../../components/TableScroll";
@@ -315,7 +316,7 @@ export function MilestonesPage() {
         {milestones.length === 0 ? (
           <div className="register-empty"><strong>No milestones have been entered.</strong><span>{scheduleMilestones.length > 0 ? "Add the accepted schedule milestones, or create a manual commitment." : "Import schedule data first, then create the controlled commitments."}</span></div>
         ) : scopedMilestones.length === 0 ? (
-          <div className="register-empty"><strong>No milestones match this view.</strong><span>Change the search or the milestone view, or clear the global work-package scope.</span></div>
+          <div className="register-empty"><strong>No milestones match this view.</strong><span>Change the search or the milestone view, or clear the global work-package scope.</span><ShowWholeProject /></div>
         ) : (
           <TableScroll label="Scoped project milestone register"><table className="milestone-table"><caption className="sr-only">Scoped project milestone register</caption><thead><tr><th scope="col">Milestone / owner</th><th scope="col">Dates and movement</th><th scope="col">Status</th><th scope="col">Recovery control</th><th scope="col">Logic evidence</th><th scope="col">Actions</th></tr></thead><tbody>
             {scopedMilestones.map((milestone) => {

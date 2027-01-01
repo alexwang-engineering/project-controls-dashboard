@@ -249,4 +249,15 @@ describe("everyday register use", () => {
     await user.click(screen.getByRole("button", { name: "Show all active risks" }));
     expect(screen.getByText("1 of 1 risks shown")).toBeInTheDocument();
   });
+
+  it("leads back to the whole project from an empty scope", async () => {
+    const user = userEvent.setup();
+    useProjectStore.setState({
+      selectedWorkPackage: "WP-NONE",
+      changes: [{ ...demoSnapshot.changes[0]!, id: "CR-1", title: "Thicker slab" }],
+    });
+    render(<ChangesPage />);
+    await user.click(screen.getByRole("button", { name: "Show the whole project" }));
+    expect(screen.getByRole("row", { name: /Thicker slab/ })).toBeInTheDocument();
+  });
 });
