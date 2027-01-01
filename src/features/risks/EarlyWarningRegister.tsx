@@ -132,7 +132,7 @@ export function EarlyWarningRegister() {
           </p>
         </div>
         <div className="ewr__actions">
-          <button type="button" className="button" onClick={() => (adding ? closeForm() : setAdding(true))} disabled={!projectId}>
+          <button type="button" className="button button--secondary" onClick={() => (adding ? closeForm() : setAdding(true))} disabled={!projectId}>
             {adding ? "Close the form" : "Add an early warning"}
           </button>
           <button type="button" className="button button--primary" onClick={issue} disabled={!changed || !projectId}>

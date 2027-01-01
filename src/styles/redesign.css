@@ -226,3 +226,4 @@ h1, h2, h3 { font-family: var(--serif); letter-spacing: -0.01em; color: var(--in
 .register-filter label { display: grid; gap: 0.3rem; margin: 0; flex: 0 1 260px; }
 .register-filter select { width: 100%; }
 .table-secondary.is-out { color: var(--adverse); font-weight: 600; }
+.slip-chart svg { min-width: 680px; }
