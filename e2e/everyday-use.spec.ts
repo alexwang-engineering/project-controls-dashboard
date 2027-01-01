@@ -96,3 +96,12 @@ test("says what is missing before a report can be published", async ({ page }) =
   await page.getByRole("button", { name: "Save current draft" }).click();
   await expect(publish).not.toHaveAccessibleDescription(/narrative fields|save the current draft/);
 });
+
+test("copies the weekly position as text", async ({ page, context }) => {
+  await importControlledProject(page);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("link", { name: "Weekly position", exact: true }).click();
+  await page.getByRole("button", { name: "Copy as text" }).click();
+  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Delivery confidence: not assessed");
+});
