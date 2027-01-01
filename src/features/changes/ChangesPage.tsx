@@ -30,6 +30,7 @@ import {
   formatDate,
 } from "../../utils/format";
 import { RegisterEditor } from "../registers/RegisterEditor";
+import { WorkPackageField } from "../registers/WorkPackageField";
 import { TableScroll } from "../../components/TableScroll";
 
 const changeTone: Record<ChangeStatus, MetricStatus> = {
@@ -226,10 +227,7 @@ export function ChangesPage() {
                 Requester
                 <input name="requester" readOnly={requestLocked} defaultValue={editing?.requester ?? ""} />
               </label>
-              <label>
-                Work package ID
-                <input name="wbsId" required readOnly={requestLocked} defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} placeholder="WP100" />
-              </label>
+              <WorkPackageField readOnly={requestLocked} defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} />
               <label className="register-form-field--wide">
                 Reason for change
                 <textarea name="reason" rows={2} readOnly={requestLocked} defaultValue={editing?.reason ?? ""} />

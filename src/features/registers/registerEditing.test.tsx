@@ -78,4 +78,17 @@ describe("everyday register use", () => {
     await user.click(screen.getByRole("button", { name: "Next 30 days" }));
     expect(chart.querySelectorAll("circle")).toHaveLength(expected);
   });
+
+  it("offers the project's work packages and warns about an unknown one", async () => {
+    const user = userEvent.setup();
+    render(<MilestonesPage />);
+    await user.click(screen.getByRole("button", { name: "Add milestone" }));
+    const field = screen.getByLabelText("Work package ID");
+    expect(document.querySelector("#register-work-packages option[value=WP300]")).not.toBeNull();
+    await user.type(field, "wp300");
+    expect(field).toHaveAccessibleDescription(/Mechanical/);
+    await user.clear(field);
+    await user.type(field, "WP999");
+    expect(field).toHaveAccessibleDescription(/Not a work package in this project/);
+  });
 });

@@ -27,6 +27,7 @@ import type {
 } from "../../domain/types";
 import { formatDate } from "../../utils/format";
 import { RegisterEditor } from "../registers/RegisterEditor";
+import { WorkPackageField } from "../registers/WorkPackageField";
 import { RiskHeatmap, type RiskHeatmapCell } from "./RiskHeatmap";
 import { TableScroll } from "../../components/TableScroll";
 
@@ -387,7 +388,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
         >
           <label>Risk ID<input name="id" required defaultValue={editing?.id ?? ""} placeholder="R-001" /></label>
           <label>Risk title<input name="title" required defaultValue={editing?.title ?? ""} /></label>
-          <label>Work package ID<input name="wbsId" required defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} placeholder="WP100" /></label>
+          <WorkPackageField defaultValue={editing?.wbsId ?? (selectedWorkPackage === "all" ? "" : selectedWorkPackage)} />
           <label>Owner<input name="owner" required defaultValue={editing?.owner ?? ""} /></label>
           <label>Category<input name="category" required defaultValue={editing?.category ?? ""} /></label>
           <label>Status<select name="status" defaultValue={editing?.status ?? "active"}><option value="active">Active</option><option value="closed">Closed</option></select></label>
