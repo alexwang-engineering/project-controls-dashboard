@@ -188,9 +188,9 @@ function ScheduleCostWorkspace({
       <p className="perf__lead">
         To {formatDate(selectedPeriod)} the work earned <b>{formatCompactCurrency(metrics.ev)}</b> against{" "}
         <b>{formatCompactCurrency(metrics.pv)}</b> planned and cost <b>{formatCompactCurrency(metrics.ac)}</b>.{" "}
-        {metrics.sv < 0 ? <span className="is-out">{formatCompactCurrency(-metrics.sv)} of work behind plan</span> : <span>{formatCompactCurrency(metrics.sv)} of work ahead of plan</span>}
+        {Math.round(metrics.sv) === 0 ? <span>The work is exactly on plan</span> : metrics.sv < 0 ? <span className="is-out">{formatCompactCurrency(-metrics.sv)} of work behind plan</span> : <span>{formatCompactCurrency(metrics.sv)} of work ahead of plan</span>}
         {" and "}
-        {metrics.cv < 0 ? <span className="is-out">{formatCompactCurrency(-metrics.cv)} over cost</span> : <span>{formatCompactCurrency(metrics.cv)} under cost</span>}.
+        {Math.round(metrics.cv) === 0 ? <span>exactly on cost</span> : metrics.cv < 0 ? <span className="is-out">{formatCompactCurrency(-metrics.cv)} over cost</span> : <span>{formatCompactCurrency(metrics.cv)} under cost</span>}.
         {" "}At the chosen forecast method it finishes at <b>{formatCompactCurrency(metrics.managementEac)}</b> against a {formatCompactCurrency(bac)} budget.
       </p>
 

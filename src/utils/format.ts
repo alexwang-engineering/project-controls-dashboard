@@ -3,12 +3,14 @@ import { format, parseISO } from "date-fns";
 const currency = new Intl.NumberFormat("en-GB", {
   style: "currency",
   currency: "GBP",
+  signDisplay: "negative", // never "-£0"
   maximumFractionDigits: 0,
 });
 
 const compactCurrency = new Intl.NumberFormat("en-GB", {
   style: "currency",
   currency: "GBP",
+  signDisplay: "negative", // never "-£0"
   notation: "compact",
   maximumFractionDigits: 1,
 });
