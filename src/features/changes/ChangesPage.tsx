@@ -196,6 +196,7 @@ export function ChangesPage() {
 
       {editorOpen ? (
         <RegisterEditor
+          key={editing?.id ?? "new"}
           title={editing ? `Edit change ${editing.id}` : "Add change request"}
           description="Drafts may be incomplete. Every field in the submission section becomes mandatory before the request can leave draft."
           submitLabel="Save change request"

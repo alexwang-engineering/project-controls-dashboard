@@ -226,6 +226,7 @@ export function MilestonesPage() {
 
       {editorOpen ? (
         <RegisterEditor
+          key={editing?.id ?? "new"}
           title={editing ? `Edit milestone ${editing.id}` : "Add milestone"}
           description={`Status will be calculated at ${activeReportingDate ? formatDate(activeReportingDate) : "the active reporting date"}. Adverse records require every recovery field below.`}
           submitLabel="Save milestone"

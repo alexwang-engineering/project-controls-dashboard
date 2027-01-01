@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useProjectStore } from "../../app/store";
 import { demoSnapshot } from "../../data/demo";
@@ -27,5 +28,24 @@ describe("everyday register use", () => {
     const exceptions = screen.getByRole("region", { name: "Risk exceptions requiring attention" });
     expect(within(exceptions).getByText(/Treatment overdue/)).toHaveTextContent("Review overdue");
     expect(within(exceptions).queryByText(/not yet set/)).not.toBeInTheDocument();
+  });
+
+  it("fills the form afresh when another record is opened while editing", async () => {
+    const user = userEvent.setup();
+    const [first, second] = demoSnapshot.risks;
+    useProjectStore.setState({
+      risks: [
+        { ...first!, title: "First risk title", triggerStatus: "breached", status: "active" },
+        { ...second!, title: "Second risk title", triggerStatus: "clear", status: "active" },
+      ],
+    });
+    render(<RisksPage />);
+
+    await user.click(screen.getByRole("button", { name: `Edit ${first!.id}` }));
+    await user.type(screen.getByLabelText("Risk title"), " changed");
+    await user.click(screen.getByRole("button", { name: `Edit ${second!.id}` }));
+
+    expect(screen.getByLabelText("Risk title")).toHaveValue("Second risk title");
+    expect(screen.getByLabelText("Trigger status")).toHaveValue("clear");
   });
 });

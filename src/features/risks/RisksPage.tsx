@@ -377,6 +377,7 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
 
       {editorOpen ? (
         <RegisterEditor
+          key={editing?.id ?? "new"}
           title={editing ? `Edit risk ${editing.id}` : "Add risk"}
           description="Scores and ratings are derived. Above-tolerance exposure requires escalation or authorised acceptance evidence."
           submitLabel="Save risk"
