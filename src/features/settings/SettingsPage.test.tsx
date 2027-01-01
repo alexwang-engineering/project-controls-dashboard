@@ -179,4 +179,21 @@ describe("settings and data page", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    [undefined, "This project has never been backed up"],
+    ["2026-07-19T08:00:00.000Z", "There are changes since the last backup"],
+    ["2026-07-19T12:00:00.000Z", undefined],
+  ])("reminds about a backup when the last one was %s", async (lastBackupAt, reminder) => {
+    const status = await dependencies.load();
+    dependencies.load = vi.fn().mockResolvedValue({
+      ...status,
+      lifecycle: { ...status.lifecycle, lastBackupAt, lastChangeAt: "2026-07-19T09:00:00.000Z" },
+    });
+    render(<SettingsPage dependencies={dependencies} />);
+    await screen.findByText("IMPORT-001");
+    const note = screen.queryByRole("complementary", { name: "Backup reminder" });
+    if (reminder === undefined) expect(note).not.toBeInTheDocument();
+    else expect(note).toHaveTextContent(reminder);
+  });
 });

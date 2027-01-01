@@ -246,6 +246,14 @@ export function SettingsPage({
   const lifecycle = snapshot?.lifecycle;
   const storage = snapshot?.storage;
   const isBusy = busyAction !== "idle";
+  const protectedAt = [lifecycle?.lastBackupAt, lifecycle?.lastRestoreAt]
+    .filter((time) => time !== undefined)
+    .sort()
+    .at(-1);
+  const backupNeeded =
+    lifecycle?.activeImportId !== undefined &&
+    lifecycle.lastChangeAt !== undefined &&
+    (protectedAt === undefined || lifecycle.lastChangeAt > protectedAt);
 
   return (
     <div className="page-stack">
@@ -273,6 +281,13 @@ export function SettingsPage({
 
       {error ? <div className="import-error" role="alert"><strong>Data operation could not continue.</strong><span>{error}</span></div> : null}
       {message ? <div className="settings-success" role="status"><CheckCircle2 size={18} aria-hidden="true" /><span>{message}</span></div> : null}
+
+      {backupNeeded ? (
+        <aside className="control-note" aria-label="Backup reminder">
+          <strong>{lifecycle?.lastBackupAt === undefined ? "This project has never been backed up" : "There are changes since the last backup"}</strong>
+          <p>Last change {formatTimestamp(lifecycle?.lastChangeAt)}. This project is stored on this device only: download a backup to keep a copy.</p>
+        </aside>
+      ) : null}
 
       <section className="settings-health-grid" aria-label="Local storage health">
         <article className="panel settings-health-card">
