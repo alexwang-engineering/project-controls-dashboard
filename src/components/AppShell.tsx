@@ -4,6 +4,7 @@ import { retryRegisterSave, useProjectStore } from "../app/store";
 import { useProjectPerformance } from "../app/useProjectPerformance";
 import { resolveWorkPackageScope } from "../domain/viewModels/projectPerformance";
 import { formatDate } from "../utils/format";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 /**
  * Navigation follows APM's description of project controls: time, cost, risk,
@@ -144,7 +145,9 @@ export function AppShell() {
             <strong>The saved key dates, risks and changes could not be read.</strong> Nothing was deleted. Reload the page before adding anything. {registerPersistenceError}
           </div>
         ) : null}
-        <Outlet />
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   );

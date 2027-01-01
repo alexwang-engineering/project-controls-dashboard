@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { demoSnapshot } from "../data/demo";
 import { createSyntheticImportFiles } from "../features/import/demoImportFiles";
 import { getBrowserRepositories } from "../repositories/browserRepositories";
@@ -179,6 +179,18 @@ describe("project controls application", () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the weekly position" })).toHaveAttribute("href", "/");
+  });
+
+  it("keeps the menu when one page cannot be drawn", async () => {
+    const user = userEvent.setup();
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    useProjectStore.setState({ milestones: [{ ...demoSnapshot.milestones[0]!, baselineDate: "not-a-date" }] });
+    window.history.replaceState({}, "", "/milestones");
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "This page could not be shown" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Settings and backup" }));
+    expect(await screen.findByRole("heading", { name: "Settings and data" })).toBeInTheDocument();
+    quiet.mockRestore();
   });
 
   it("navigates to the risk register and exposes the heatmap as a table", async () => {
