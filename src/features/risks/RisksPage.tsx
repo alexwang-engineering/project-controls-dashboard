@@ -1,6 +1,7 @@
 import { History, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useProjectStore } from "../../app/store";
+import { useProjectPerformance } from "../../app/useProjectPerformance";
 import { PageGuide } from "../../components/PageGuide";
 import { PageHeader } from "../../components/PageHeader";
 import { EarlyWarningRegister } from "./EarlyWarningRegister";
@@ -86,7 +87,10 @@ export function RisksPage({ reportingDateOverride }: RisksPageProps) {
     riskAppetiteHistory,
     saveRiskAppetite,
   } = useProjectStore();
-  const reportingDate = reportingDateOverride ?? storedReportingDate;
+  const { snapshot } = useProjectPerformance();
+  // The date of the imported data. The stored date alone is never set, so nothing was ever overdue.
+  const reportingDate =
+    reportingDateOverride ?? snapshot?.project.reportingDate ?? storedReportingDate;
   const [editing, setEditing] = useState<Risk>();
   const [isAdding, setIsAdding] = useState(false);
   const [formError, setFormError] = useState("");
